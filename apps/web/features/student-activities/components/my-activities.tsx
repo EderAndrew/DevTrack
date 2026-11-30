@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { StudentActivityListFilters } from "../api/student-activities";
 import { useCurrentSubject, useForgetMissingSubject } from "../hooks/use-current-subject";
-import { useFocusLoadedItem } from "../hooks/use-focus-loaded-item";
+import { useFocusLoadedItem } from "@/hooks/use-focus-loaded-item";
 import { useStudentActivities } from "../hooks/use-student-activities";
 import { ACTIVITY_TYPE_LABELS, FILTER_OPTIONS, formatHundredths, gradeSummary, myActivitiesHref, type GradeSummary } from "../schemas/student-activity";
 import { ActivityCard } from "./activity-card";

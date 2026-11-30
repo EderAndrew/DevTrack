@@ -23,7 +23,7 @@ import { myClassesKeys, useMyClasses } from "@/features/my-classes/hooks/use-my-
 import { mySubjectClasses } from "@/features/my-classes/schemas/my-classes";
 import { formatDayMonth, formatTime, formatWeekdayTime } from "@/lib/messages/dates";
 import { type StudentHistoryFilters, toApiError } from "../api/student-activities";
-import { useFocusLoadedItem } from "../hooks/use-focus-loaded-item";
+import { useFocusLoadedItem } from "@/hooks/use-focus-loaded-item";
 import { useOwnIntegrity, useStudentHistory } from "../hooks/use-student-activities";
 import {
   ALL_SUBJECTS,

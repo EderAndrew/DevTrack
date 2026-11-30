@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMediumDate } from "@/lib/messages/dates";
 import { messageForError } from "@/lib/messages/error-messages";
-import { useFocusLoadedItem } from "@/features/student-activities/hooks/use-focus-loaded-item";
+import { useFocusLoadedItem } from "@/hooks/use-focus-loaded-item";
 import { useMyFeedbacks } from "../hooks/use-my-feedbacks";
 import { MY_FEEDBACKS_TITLE, NO_OWN_FEEDBACKS, SEND_FEEDBACK } from "../schemas/feedback-form";
 import { FeedbackCategoryBadge, FeedbackStatusBadge } from "./feedback-badges";
