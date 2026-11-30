@@ -20,6 +20,13 @@ describe("ForgotPasswordForm (US8-1, FR-075)", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("e-mail com as dicas de preenchimento automático (o e-mail salvo da conta, sem corretor, Enter envia)", () => {
+    renderWithProviders(<ForgotPasswordForm />);
+    const email = screen.getByLabelText(/E-mail/);
+    const attrs = Object.fromEntries(["type", "autocomplete", "spellcheck", "enterkeyhint"].map((n) => [n, email.getAttribute(n)]));
+    expect(attrs).toEqual({ type: "email", autocomplete: "username", spellcheck: "false", enterkeyhint: "send" });
+  });
+
   it("envia só {email} e mostra a mensagem genérica com foco", async () => {
     fetchMock.mockResolvedValue(json(202, { message: GENERIC }));
     const { container } = renderWithProviders(<ForgotPasswordForm />);
