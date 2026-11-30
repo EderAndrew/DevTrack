@@ -125,6 +125,12 @@ describe("012/FR-020 áreas de resposta", () => {
     expect(second.checked).toBe(true);
     expect(second.closest("label")?.getAttribute("data-state")).toBe("checked");
     expect(second.closest("label")?.className).toContain("bg-primary-subtle");
+    // The chosen row keeps the 1 px border and draws the second pixel inside (ring), so nothing below moves.
+    for (const label of container.querySelectorAll("label[data-state]")) {
+      expect(label.className).not.toContain("border-2");
+      expect(label.className).toMatch(/(^|\s)border(\s|$)/);
+    }
+    expect(second.closest("label")?.className).toContain("ring-inset");
     expect(screen.getByText("B)")).toBeTruthy();
     await user.keyboard("{ArrowUp}");
     expect((screen.getByRole("radio", { name: /Primeira/ }) as HTMLInputElement).checked).toBe(true);

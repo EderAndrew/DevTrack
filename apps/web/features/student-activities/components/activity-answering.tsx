@@ -182,6 +182,53 @@ const answeredInFocus = (activity: StudentActivity) =>
   activity.canAnswer &&
   activity.submission === null;
 
+/** What the page shows below the details; a change of it can remove the button that had the focus. */
+type Phase = "paused" | "exam" | "focus" | "answering" | "submitted" | "result" | "start";
+
+const phaseOf = (activity: StudentActivity): Phase =>
+  activity.pause
+    ? "paused"
+    : activity.type === "EXAM" && activity.submission === null
+      ? "exam"
+      : answeredInFocus(activity)
+        ? "focus"
+        : activity.attempt
+          ? activity.submission
+            ? "submitted"
+            : "answering"
+          : activity.lastResult
+            ? "result"
+            : "start";
+
+/** The heading that takes the focus when the page arrives at a phase ("Iniciar", "Entregar", "Concluir" are gone). */
+const ARRIVAL_HEADING: Partial<Record<Phase, string>> = {
+  answering: '[data-slot="question-header"] h2',
+  submitted: "#respostas",
+  result: "#resultado-exercicios",
+};
+
+/**
+ * "Iniciar atividade", "Entregar" and "Concluir" disappear with the phase they end, which drops the focus to the page's
+ * start. When the phase changes and the focus was lost that way, it goes to the new phase's heading; a change the
+ * student did not cause (a poll, another member) with the focus still on screen moves nothing.
+ */
+function useFocusOnArrival(phase: Phase) {
+  const container = useRef<HTMLDivElement>(null);
+  const previous = useRef(phase);
+  useEffect(() => {
+    if (previous.current === phase) return;
+    previous.current = phase;
+    const selector = ARRIVAL_HEADING[phase];
+    const active = document.activeElement;
+    if (!selector || (active && active !== document.body)) return;
+    const heading = container.current?.querySelector<HTMLElement>(selector);
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [phase]);
+  return container;
+}
+
 function ActivityView({
   activity,
   userId,
@@ -191,6 +238,7 @@ function ActivityView({
   userId: string;
   reload: () => Promise<unknown>;
 }) {
+  const arrival = useFocusOnArrival(phaseOf(activity));
   return (
     <>
       <PageHeader
@@ -205,7 +253,7 @@ function ActivityView({
           </Status>
         }
       />
-      <div className="flex flex-col gap-8">
+      <div ref={arrival} className="flex flex-col gap-8">
         <ActivityDetails activity={activity} />
         {/* 018/US3: how an exam ended (the time), above its read-only answers. */}
         {activity.type === "EXAM" ? (
@@ -904,19 +952,24 @@ function AttemptAnswering({
                 ? "Concluir estes exercícios?"
                 : "Entregar atividade?"}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isExercise ? COMPLETE_CONFIRMATION : SUBMIT_CONFIRMATION}
+            {/* The blank count is part of the description, so it is read when the dialog opens. */}
+            <AlertDialogDescription asChild>
+              <div className="flex flex-col gap-4">
+                <p className="m-0">
+                  {isExercise ? COMPLETE_CONFIRMATION : SUBMIT_CONFIRMATION}
+                </p>
+                <p className="m-0 text-body text-foreground">
+                  {isExercise
+                    ? blankExercisesNotice(blankCount)
+                    : blankCount === 0
+                      ? "Todas as questões estão respondidas."
+                      : blankCount === 1
+                        ? "1 questão em branco."
+                        : `${blankCount} questões em branco.`}
+                </p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <p className="m-0 text-body">
-            {isExercise
-              ? blankExercisesNotice(blankCount)
-              : blankCount === 0
-                ? "Todas as questões estão respondidas."
-                : blankCount === 1
-                  ? "1 questão em branco."
-                  : `${blankCount} questões em branco.`}
-          </p>
           <AlertDialogFooter>
             <AlertDialogCancel>Voltar às questões</AlertDialogCancel>
             <AlertDialogAction onClick={send}>
