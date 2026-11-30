@@ -349,6 +349,29 @@ describe("028/US3 Histórico: buscar e filtrar por matéria", () => {
     expect(historyCalls(api).filter((url) => /q=l(i|is|ist)?$/.test(url))).toEqual([]);
   });
 
+  it("a busca não corrige nem capitaliza o que se digita e o Enter do teclado móvel diz buscar", async () => {
+    setup({ [CLASSES]: classes(), [HISTORY]: json(200, page(FOUR)) });
+    const box = await search();
+    const attrs = Object.fromEntries(["spellcheck", "autocorrect", "autocapitalize", "enterkeyhint"].map((n) => [n, box.getAttribute(n)]));
+    expect(attrs).toEqual({ spellcheck: "false", autocorrect: "off", autocapitalize: "none", enterkeyhint: "search" });
+  });
+
+  it("o resultado de uma busca é anunciado (região de status), mas não o da página ao abrir", async () => {
+    const { user } = setup({
+      [CLASSES]: classes(),
+      [HISTORY]: json(200, page(FOUR)),
+      [`${HISTORY}?q=prova`]: json(200, page([exam], { total: 1 })),
+      [`${HISTORY}?q=xyz`]: json(200, page([], { total: 0 })),
+    });
+    const box = await search();
+    expect(screen.queryByText(/atividades? encontradas?\.$/)).toBeNull();
+    await user.type(box, "prova{Enter}");
+    expect((await screen.findByText("1 atividade encontrada.")).closest("[role=status]")).toBeTruthy();
+    await user.clear(box);
+    await user.type(box, "xyz{Enter}");
+    expect((await screen.findByText("0 atividades encontradas.")).closest("[role=status]")).toBeTruthy();
+  });
+
   it("028/US3-5 a busca logo depois de trocar de aba, antes de o endereço mudar, mantém a aba escolhida", async () => {
     const { user } = setup(
       {

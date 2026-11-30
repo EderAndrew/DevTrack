@@ -42,6 +42,7 @@ import {
   historyDateLabel,
   historyFiltered,
   historyFooter,
+  historyResults,
   historyGradePercent,
   historyRowOpens,
   historyRowUngraded,
@@ -324,6 +325,11 @@ function HistorySearch({ value, onApply }: { value: string; onApply: (q: string)
         type="search"
         className="pl-10"
         maxLength={100}
+        // A title to find, typed as it is: no correction or capitalization; the mobile Enter key says "search".
+        spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="none"
+        enterKeyHint="search"
         placeholder={HISTORY_SEARCH_PLACEHOLDER}
         value={text}
         onChange={(event) => {
@@ -402,6 +408,11 @@ export function StudentHistory({ filters: address = ALL }: { filters?: StudentHi
   const subject = useHistorySubject(filters.classId);
   const sent: StudentHistoryFilters = { ...filters, classId: subject.classId };
   const query = useStudentHistory(sent, { enabled: !subject.waiting });
+  // The result count is announced once the list was asked for something other than what the page opened with.
+  const resultsKey = historyHref(sent);
+  const [openedWith] = useState(resultsKey);
+  const [announcing, setAnnouncing] = useState(false);
+  if (!announcing && resultsKey !== openedWith) setAnnouncing(true);
   const missing = sent.classId !== null && query.error != null && toApiError(query.error).status === 404 ? sent.classId : null;
   if (missing !== null) subject.forget(missing);
   const current = historyTabOf(filters.tab);
@@ -439,6 +450,10 @@ export function StudentHistory({ filters: address = ALL }: { filters?: StudentHi
         <EmptyState icon={History} title={HISTORY_EMPTY} />
       ) : (
         <section aria-label="Suas entregas" className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-sm">
+          {/* Empty while the next list is loading, so the same count is announced again after a change. */}
+          <p role="status" className="sr-only">
+            {announcing && !query.isPlaceholderData ? historyResults(latest.total) : ""}
+          </p>
           <Tabs
             value={selected}
             onValueChange={(slug) => {
