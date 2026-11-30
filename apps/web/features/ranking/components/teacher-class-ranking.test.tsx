@@ -13,7 +13,8 @@ const PATH = `GET /api/classes/${CLASS.id}/ranking`;
 const TEACHER_ROWS = SEVEN.map((row) => ({ ...row, isViewer: false }));
 
 const bodyRows = () => screen.getAllByRole("row").slice(1);
-const cells = (tr: HTMLElement) => within(tr).getAllByRole("cell").map((cell) => cell.textContent);
+/** Every cell of a row, the student's row header included. */
+const cells = (tr: HTMLElement) => Array.from(tr.querySelectorAll("th, td"), (cell) => cell.textContent);
 
 describe("013/US5 seção \"Ranking\" da turma do professor", () => {
   afterEach(() => vi.unstubAllGlobals());

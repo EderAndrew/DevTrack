@@ -46,12 +46,14 @@ export function RankingTable({ rows, caption, headingLevel = "h3" }: RankingTabl
           {rows.map((row, index) => (
             <TableRow key={`${row.position}-${index}`} data-viewer={row.isViewer || undefined} className={row.isViewer ? "bg-accent font-bold" : undefined}>
               <TableCell>{formatPosition(row.position)}</TableCell>
-              <TableCell>
+              {/* The row's header: a screen reader says whose position and points a cell holds. It looks like the other
+                  cells (no header type), bold only on the viewer's row. */}
+              <TableHead scope="row" className={`text-body-sm ${row.isViewer ? "font-bold" : "font-normal"}`}>
                 <span className="inline-flex flex-wrap items-center gap-2">
                   <span>{row.name}</span>
                   {row.isViewer ? <Badge variant="info">Você</Badge> : null}
                 </span>
-              </TableCell>
+              </TableHead>
               <TableCell>{row.points}</TableCell>
             </TableRow>
           ))}
