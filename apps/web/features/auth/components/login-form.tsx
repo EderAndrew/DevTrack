@@ -56,12 +56,24 @@ export function LoginForm({ next }: LoginFormProps) {
   return (
     <form noValidate onSubmit={(event) => (pending ? event.preventDefault() : void onSubmit(event))} aria-label="Entrar">
       <ErrorSummary errors={errors} title="Não foi possível entrar" />
-      <Field id="email" type="email" label="E-mail" autoComplete="email" required error={errorFor("email")} {...register("email")} />
+      {/* `username` (not `email`) is what password managers pair with the saved password; spellcheck off for an identifier. */}
+      <Field
+        id="email"
+        type="email"
+        label="E-mail"
+        autoComplete="username"
+        spellCheck={false}
+        enterKeyHint="next"
+        required
+        error={errorFor("email")}
+        {...register("email")}
+      />
       <Field
         id="senha"
         type="password"
         label="Senha"
         autoComplete="current-password"
+        enterKeyHint="done"
         required
         error={errorFor("senha")}
         {...register("password")}

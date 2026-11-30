@@ -37,6 +37,20 @@ describe("LoginForm (US2, FR-021, FR-075)", () => {
     await expectNoA11yViolations(container);
   });
 
+  it("campos com as dicas de preenchimento automático do login (gerenciador de senhas e teclado móvel)", () => {
+    renderWithProviders(<Toaster><LoginForm next="/conta/sessoes" /></Toaster>);
+    const email = screen.getByLabelText(/E-mail/);
+    const password = screen.getByLabelText(/^Senha/);
+    const attrs = (el: HTMLElement, names: string[]) => Object.fromEntries(names.map((n) => [n, el.getAttribute(n)]));
+    expect(attrs(email, ["type", "autocomplete", "spellcheck", "enterkeyhint"])).toEqual({
+      type: "email",
+      autocomplete: "username",
+      spellcheck: "false",
+      enterkeyhint: "next",
+    });
+    expect(attrs(password, ["autocomplete", "enterkeyhint"])).toEqual({ autocomplete: "current-password", enterkeyhint: "done" });
+  });
+
   it("022/US2-3 envia só e-mail e senha, vai para o destino e recarrega o layout raiz (o tema da conta)", async () => {
     fetchMock.mockResolvedValue(json(200, { user: { id: "u" } }));
     renderWithProviders(<Toaster><LoginForm next="/conta/sessoes" /></Toaster>);
