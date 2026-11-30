@@ -247,7 +247,9 @@ O rótulo é clicável (`htmlFor`); várias caixas relacionadas ficam num `<fiel
 
 ### Variantes
 
-`Radio` (`<input type="radio">` nativo) e `RadioGroup` (`<fieldset>` com `<legend>`).
+`Radio` (`<input type="radio">` nativo) e `RadioGroup` (`<fieldset>` com `<legend>`). Como o `Label`, a prop
+`required` do `RadioGroup` acrescenta " (obrigatório)" à legenda; as opções levam o atributo `required` e, com erro,
+`aria-invalid`.
 
 ### Estados
 
