@@ -111,6 +111,20 @@ export function weekLabel(monday: string): string {
     : `${start.getUTCDate()} ${startMonth}–${end.getUTCDate()} ${endMonth}`;
 }
 
+/**
+ * "Semana de 23 a 29 de novembro." (or "Semana de 30 de novembro a 6 de dezembro."): what the detail's live region says
+ * after an arrow moves the week, so a screen reader hears where it landed (not only "Escolha um dia…").
+ */
+export function weekSpoken(monday: string): string {
+  const start = parse(monday);
+  const end = parse(addDays(monday, 6));
+  const startMonth = MONTHS[start.getUTCMonth()];
+  const endMonth = MONTHS[end.getUTCMonth()];
+  return start.getUTCMonth() === end.getUTCMonth()
+    ? `Semana de ${start.getUTCDate()} a ${end.getUTCDate()} de ${endMonth}.`
+    : `Semana de ${start.getUTCDate()} de ${startMonth} a ${end.getUTCDate()} de ${endMonth}.`;
+}
+
 /** "Novembro 2026": the month and year of the Monday. */
 export function monthLabel(monday: string): string {
   const date = parse(monday);

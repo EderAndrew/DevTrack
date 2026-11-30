@@ -247,6 +247,24 @@ describe("026/US2 painel por matéria", () => {
     expect(dashboardCalls(api.calls).at(-1)).toBe(`/api/me/dashboard?classId=${SQL.id}`);
   });
 
+  it("trocar a matéria anuncia o painel novo (região de status), mas abrir a página não anuncia nada", async () => {
+    const { rerender } = setupWith(
+      {
+        [dashboardOf(POO.id)]: json(200, dashboard({ next: [summary({ title: "Trabalho de POO" })] })),
+        [dashboardOf(SQL.id)]: json(200, dashboard({ counts: { pending: 1, inProgress: 0, overdue: 1, completed: 4 } })),
+      },
+      { classes: [POO, SQL] },
+    );
+    await screen.findByRole("heading", { name: "Trabalho de POO" });
+    const status = () => document.querySelector<HTMLElement>("p[role=status]");
+    expect(status()?.textContent).toBe("");
+
+    rerender(<StudentDashboard materia={SQL.id} />);
+    expect(
+      await screen.findByText("Painel de Banco de Dados · ADS 3NA: 1 pendente, 0 em andamento, 1 atrasada e 4 concluídas."),
+    ).toBe(status());
+  });
+
   it("026/US2-3 só o cartão de ranking da turma escolhida, e \"Seu desempenho\" só com o aluno no top 5 dela", async () => {
     const first = setupWith(
       { [dashboardOf(SQL.id)]: json(200, dashboard({ rankings: [ranking(SQL, true)] })) },

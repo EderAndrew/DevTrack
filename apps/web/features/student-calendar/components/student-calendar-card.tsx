@@ -2,7 +2,7 @@
 
 import type { StudentCalendar } from "@repo/contracts";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -38,6 +38,7 @@ import {
   weekdayShort,
   weekDays,
   weekLabel,
+  weekSpoken,
 } from "../schemas/week";
 
 const TITLE_ID = "calendario-aluno-titulo";
@@ -138,13 +139,23 @@ function Week({
 }) {
   const [week, setWeek] = useState(start.week);
   const [selected, setSelected] = useState<string | null>(start.selected);
+  // Only after an arrow: opening the card announces nothing about the week.
+  const [moved, setMoved] = useState(false);
+  const previousRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const byDate = new Map(calendar.days.map((day) => [day.date, day]));
   const days = weekDays(week);
 
   // 031/US3-8: moving the week clears the chosen day until the student picks one.
   const move = (delta: number) => {
-    setWeek(addDays(week, delta * 7));
+    const target = addDays(week, delta * 7);
+    setWeek(target);
     setSelected(null);
+    setMoved(true);
+    // The arrow that reaches the period's edge becomes disabled under the focus, which would fall to the page's start:
+    // it goes to the other arrow instead.
+    const atEdge = delta > 0 ? !canGoNext(target, period) : !canGoPrevious(target, period);
+    if (atEdge) (delta > 0 ? previousRef : nextRef).current?.focus();
   };
 
   const detail = selected ? dayDetail(byDate.get(selected)) : null;
@@ -167,6 +178,7 @@ function Week({
               type="button"
               variant="outline"
               size="icon"
+              ref={previousRef}
               aria-label={PREVIOUS_WEEK}
               disabled={!canGoPrevious(week, period)}
               onClick={() => move(-1)}
@@ -177,6 +189,7 @@ function Week({
               type="button"
               variant="outline"
               size="icon"
+              ref={nextRef}
               aria-label={NEXT_WEEK}
               disabled={!canGoNext(week, period)}
               onClick={() => move(1)}
@@ -207,9 +220,10 @@ function Week({
                   onClick={() => setSelected(date)}
                   className={cn(
                     "h-auto w-full min-w-0 flex-col gap-1 px-0 py-2",
-                    // The chosen day keeps the dots visible (a tinted square, never the primary fill, CK9).
-                    selected === date && "border-2 border-primary bg-primary-subtle text-foreground",
-                    isToday && selected !== date && "border border-primary",
+                    // The chosen day keeps the dots visible (a tinted square, never the primary fill, CK9). Only the
+                    // color of the Button's 2 px border changes, so the week never jumps; today is dashed.
+                    selected === date && "border-primary bg-primary-subtle text-foreground",
+                    isToday && selected !== date && "border-dashed border-primary",
                   )}
                 >
                   <span className="text-caption">{weekdayShort(date)}</span>
@@ -235,6 +249,7 @@ function Week({
         >
           {selected === null ? (
             <p className="m-0 text-body-sm text-text-secondary">
+              {moved ? <span className="sr-only">{weekSpoken(week)} </span> : null}
               {CHOOSE_A_DAY}
             </p>
           ) : (

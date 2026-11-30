@@ -47,7 +47,8 @@ function MultipleChoiceAnswer({
             data-state={checked ? "checked" : "unchecked"}
             className={cn(
               "flex min-h-11 cursor-pointer items-start gap-3 rounded-md border px-4 py-3 text-body text-foreground transition-colors duration-(--duration-fast) ease-standard",
-              checked ? "border-2 border-primary bg-primary-subtle" : "border-border-control bg-surface hover:bg-accent",
+              // The chosen row draws its second pixel inside (ring), never a wider border: nothing below moves.
+              checked ? "border-primary bg-primary-subtle ring-1 ring-inset ring-primary" : "border-border-control bg-surface hover:bg-accent",
               disabled && "cursor-not-allowed"
             )}
           >

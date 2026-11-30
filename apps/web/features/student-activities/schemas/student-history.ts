@@ -16,6 +16,8 @@ export const VIEW_ACTIVITY = "Ver atividade";
 export const AWAITING_GRADE = "Aguardando correção";
 
 /** "Exibindo N de M atividades" (N = loaded rows, M = the server's `total`). */
+/** Announced in a `role="status"` region when a search, the subject or the tab changes the list (never on opening). */
+export const historyResults = (total: number) => `${total} ${total === 1 ? "atividade encontrada" : "atividades encontradas"}.`;
 export const historyFooter = (shown: number, total: number) => `Exibindo ${shown} de ${total} ${total === 1 ? "atividade" : "atividades"}`;
 
 /** The three summary cards: title, caption and the accessible sentence with the whole number. */

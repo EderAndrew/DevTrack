@@ -12,7 +12,8 @@ import { CLASS, classRanking, row, SEVEN } from "./test-fixtures";
 const PATH = `GET /api/me/classes/${CLASS.id}/ranking`;
 
 const bodyRows = () => screen.getAllByRole("row").slice(1);
-const cells = (tr: HTMLElement) => within(tr).getAllByRole("cell").map((cell) => cell.textContent);
+/** Every cell of a row, the student's row header included. */
+const cells = (tr: HTMLElement) => Array.from(tr.querySelectorAll("th, td"), (cell) => cell.textContent);
 
 describe("013/US4 tabela do ranking", () => {
   it("013/US4-4 013/FR-019 todas as posições: Posição, Aluno, Pontos, com empate dividindo a posição", () => {
@@ -28,6 +29,15 @@ describe("013/US4 tabela do ranking", () => {
       ["6º", "Gabi Souza", "0"],
     ]);
     expect(screen.queryByText(NO_POINTS_YET)).toBeNull();
+  });
+
+  it("o nome do aluno é o cabeçalho de cada linha: os pontos são lidos com o nome de quem os tem", () => {
+    renderWithProviders(<RankingTable rows={SEVEN} caption="Ranking" />);
+    const headers = screen.getAllByRole("rowheader");
+    expect(headers.map((th) => th.textContent)).toEqual(["Ana Lima", "Bruno Alves", "Carla Dias", "Davi RochaVocê", "Elisa Melo", "Fábio Nunes", "Gabi Souza"]);
+    expect(headers.every((th) => th.getAttribute("scope") === "row")).toBe(true);
+    // Only the viewer's row is bold, as before: a row header is not bold by itself.
+    expect(headers[0]!.className).toContain("font-normal");
   });
 
   it("013/FR-021 a linha de quem vê leva o texto \"Você\", não só cor", () => {
@@ -68,6 +78,18 @@ describe("013/US4 tela \"Ranking\" do aluno", () => {
     expect(screen.getByRole("table", { name: "Ranking da turma POO Noturno" })).toBeTruthy();
     expect(bodyRows()).toHaveLength(7);
     expect(screen.getByRole("link", { name: "Minhas turmas" }).getAttribute("href")).toBe("/minhas-turmas");
+  });
+
+  it("a posição do aluno antes da tabela, para não percorrer a lista inteira", async () => {
+    setup(json(200, classRanking()));
+    const summary = await screen.findByText("Você está em 4º lugar, com 45 pontos.");
+    expect(summary.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("sem a linha do aluno (turma sem alunos), nenhuma frase de posição", async () => {
+    setup(json(200, classRanking([])));
+    expect(await screen.findByText(NO_STUDENTS)).toBeTruthy();
+    expect(screen.queryByText(/^Você está em/)).toBeNull();
   });
 
   it("013/US4-6 turma de que o aluno não participa: a mensagem de não encontrado, sem tabela", async () => {

@@ -53,6 +53,21 @@ describe("InvitationAcceptance (US4-2, FR-075)", () => {
     expect(window.sessionStorage.getItem(INVITATION_TOKEN_KEY)).toBeNull();
   });
 
+  it("o e-mail do convite fica no formulário, só leitura, como usuário da senha nova; Enter avança até a confirmação", async () => {
+    fetchMock.mockResolvedValueOnce(preview("CREATE_ACCOUNT"));
+    renderWithProviders(<InvitationAcceptance token={TOKEN} />);
+    const email = (await screen.findByLabelText(/^E-mail/)) as HTMLInputElement;
+    expect({ value: email.value, readOnly: email.readOnly, form: email.form?.getAttribute("aria-label") }).toEqual({
+      value: "gestora@example.test",
+      readOnly: true,
+      form: "Definir senha",
+    });
+    const attrs = (el: HTMLElement) => ({ autocomplete: el.getAttribute("autocomplete"), enterkeyhint: el.getAttribute("enterkeyhint") });
+    expect({ ...attrs(email), spellcheck: email.getAttribute("spellcheck") }).toEqual({ autocomplete: "username", enterkeyhint: null, spellcheck: "false" });
+    expect(attrs(screen.getByLabelText(/Nova senha/))).toEqual({ autocomplete: "new-password", enterkeyhint: "next" });
+    expect(attrs(screen.getByLabelText(/Confirmar senha/))).toEqual({ autocomplete: "new-password", enterkeyhint: "done" });
+  });
+
   it("FR-011a mostra as regras e recusa, sem chamar o aceite, a senha que não as atende", async () => {
     fetchMock.mockResolvedValueOnce(preview("CREATE_ACCOUNT"));
     renderWithProviders(<InvitationAcceptance token={TOKEN} />);
@@ -174,7 +189,7 @@ describe("SC-012 — acessibilidade e teclado (FR-075)", () => {
     const senha = await screen.findByLabelText(/Nova senha/);
     const confirmacao = screen.getByLabelText(/Confirmar senha/);
     const button = screen.getByRole("button", { name: "Aceitar convite" });
-    await expectTabOrder(user, [senha, confirmacao, button]);
+    await expectTabOrder(user, [screen.getByLabelText(/^E-mail/), senha, confirmacao, button]);
 
     await tabTo(user, button);
     await user.keyboard("{Enter}");

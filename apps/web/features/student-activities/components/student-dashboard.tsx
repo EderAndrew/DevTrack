@@ -4,6 +4,7 @@ import type { DashboardRanking, StudentDashboard as Dashboard, StudentActivityFi
 import { AlarmClock, ArrowUpRight, ChevronRight, CircleCheck, ClipboardList, Hourglass, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,6 +23,13 @@ import { SubjectSwitcher, SubjectUnavailableNotice } from "./subject-switcher";
 
 export const EMPTY_DASHBOARD = "Nenhuma atividade pendente.";
 export const DASHBOARD_SUBTITLE = "Organize seus estudos e acompanhe cada conquista.";
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** Announced in a `role="status"` region when the "Matéria" card switches the Painel (never on opening the page). */
+export const dashboardResults = (subject: string, counts: Dashboard["counts"]) =>
+  `Painel de ${subject}: ${plural(counts.pending, "pendente", "pendentes")}, ${counts.inProgress} em andamento, ` +
+  `${plural(counts.overdue, "atrasada", "atrasadas")} e ${plural(counts.completed, "concluída", "concluídas")}.`;
 
 interface Counter {
   key: keyof Dashboard["counts"];
@@ -136,6 +144,12 @@ export function StudentDashboard({ materia, calendar = false }: { materia: strin
   const forgetting = useForgetMissingSubject(subject, classId, query.error);
 
   const data = query.isSuccess ? query.data : undefined;
+  // The new Painel is announced once the subject differs from the one the page opened with.
+  const [openedWith, setOpenedWith] = useState<string | null>(null);
+  const [announcing, setAnnouncing] = useState(false);
+  if (openedWith === null && classId !== null) setOpenedWith(classId);
+  if (!announcing && openedWith !== null && classId !== null && classId !== openedWith) setAnnouncing(true);
+  const subjectLabel = subject.options.find((option) => option.id === classId)?.label;
   return (
     <>
       {data ? <p className="m-0 mb-1 text-label uppercase text-text-secondary">{formatLongDay(data.serverNow)}</p> : null}
@@ -154,6 +168,10 @@ export function StudentDashboard({ materia, calendar = false }: { materia: strin
         }
       />
       <div className="flex flex-col gap-6">
+        {/* Outside the body, which is replaced while another subject loads; empty then, so a repeat is said again. */}
+        <p role="status" className="sr-only">
+          {announcing && data && !forgetting && subjectLabel ? dashboardResults(subjectLabel, data.counts) : ""}
+        </p>
         {subject.current && subject.unavailable ? <SubjectUnavailableNotice /> : null}
         {subject.isError ? (
           <LoadFailed error={subject.error} onRetry={subject.refetch} />

@@ -64,6 +64,8 @@ describe("020/US3 \"Meus feedbacks\"", () => {
     await user.click(screen.getByRole("button", { name: "Carregar mais" }));
     expect(await screen.findByText("O mais antigo de todos.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
+    // The button is gone with the last page: the focus goes to the first new feedback, never to the page's start.
+    expect(document.activeElement).toBe(screen.getByText("O mais antigo de todos.").closest("li"));
     expect(urls).toEqual(["/api/me/feedbacks", "/api/me/feedbacks?cursor=c1"]);
   });
 

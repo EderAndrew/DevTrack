@@ -47,6 +47,27 @@ describe("003/US3-1 003/US3-2 003/US3-4 003/US3-5 ClassInvitationPage — aluno 
     await user.type(screen.getByLabelText(/^Confirmar senha/), confirmation);
   };
 
+  it("dicas de preenchimento: o e-mail do convite é o usuário da senha nova, o RA sem corretor, Enter avança até a confirmação", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, PREVIEW));
+    renderWithProviders(<ClassInvitationPage token={TOKEN} />);
+    await screen.findByText("Algoritmos");
+    const attrs = (label: RegExp, names: string[]) => {
+      const el = screen.getByLabelText(label);
+      return Object.fromEntries(names.map((n) => [n, el.getAttribute(n)]));
+    };
+    expect(attrs(/^E-mail/, ["autocomplete", "spellcheck"])).toEqual({ autocomplete: "username", spellcheck: "false" });
+    expect(attrs(/^Nome completo/, ["autocomplete", "enterkeyhint"])).toEqual({ autocomplete: "name", enterkeyhint: "next" });
+    expect(attrs(/^RA/, ["autocomplete", "spellcheck", "autocapitalize", "autocorrect", "enterkeyhint"])).toEqual({
+      autocomplete: "off",
+      spellcheck: "false",
+      autocapitalize: "none",
+      autocorrect: "off",
+      enterkeyhint: "next",
+    });
+    expect(attrs(/^Senha/, ["autocomplete", "enterkeyhint"])).toEqual({ autocomplete: "new-password", enterkeyhint: "next" });
+    expect(attrs(/^Confirmar senha/, ["autocomplete", "enterkeyhint"])).toEqual({ autocomplete: "new-password", enterkeyhint: "done" });
+  });
+
   it("mostra turma, professor e e-mail só leitura; conclui, mostra \"Você agora faz parte da turma.\" e leva a Minhas turmas (FR-038); 022/US2-1 recarrega o layout raiz com a sessão nova", async () => {
     fetchMock.mockResolvedValueOnce(json(200, PREVIEW)).mockResolvedValueOnce(json(200, ACCEPTED));
     const { container, queryClient } = renderWithProviders(<ClassInvitationPage token={TOKEN} />);
@@ -221,6 +242,13 @@ describe("003/US4-1 003/US4-2 003/US4-3 003/US4-5 003/US4-6 ClassInvitationPage 
     expect(screen.queryByLabelText(/^Senha/)).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
+  });
+
+  it("SIGN_IN_REQUIRED pedindo só o RA: o Enter do teclado móvel conclui", async () => {
+    fetchMock.mockResolvedValueOnce(preview({ mode: "SIGN_IN_REQUIRED", raRequired: true }));
+    renderWithProviders(<ClassInvitationPage token={TOKEN} signedInAs={{ name: "Aluna", email: EMAIL }} />);
+    await screen.findByRole("button", { name: "Aceitar convite" });
+    expect(screen.getByLabelText(/^RA/).getAttribute("enterkeyhint")).toBe("done");
   });
 
   it("SIGN_IN_REQUIRED com a conta convidada e RA faltando: pede só o RA e aceita", async () => {

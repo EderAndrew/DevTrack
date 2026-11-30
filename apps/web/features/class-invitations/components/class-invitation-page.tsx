@@ -220,14 +220,26 @@ function AccountForm({ email, withRa, onSubmit, onUnusable }: { email: string; w
         hint="O e-mail do convite; não pode ser alterado."
         value={email}
         readOnly
+        // The account's username, so the password manager saves the new password with it.
+        autoComplete="username"
+        spellCheck={false}
       />
-      <Field id={FIELD_IDS.name} label="Nome completo" autoComplete="name" required error={errorFor(FIELD_IDS.name)} {...register("name")} />
-      {withRa ? <RaField error={errorFor(FIELD_IDS.ra)} {...register("ra")} /> : null}
+      <Field
+        id={FIELD_IDS.name}
+        label="Nome completo"
+        autoComplete="name"
+        enterKeyHint="next"
+        required
+        error={errorFor(FIELD_IDS.name)}
+        {...register("name")}
+      />
+      {withRa ? <RaField enterKeyHint="next" error={errorFor(FIELD_IDS.ra)} {...register("ra")} /> : null}
       <Field
         id={FIELD_IDS.password}
         type="password"
         label="Senha"
         autoComplete="new-password"
+        enterKeyHint="next"
         hint={INVITATION_PASSWORD_HINT}
         required
         error={errorFor(FIELD_IDS.password)}
@@ -238,6 +250,7 @@ function AccountForm({ email, withRa, onSubmit, onUnusable }: { email: string; w
         type="password"
         label="Confirmar senha"
         autoComplete="new-password"
+        enterKeyHint="done"
         required
         error={errorFor(FIELD_IDS.passwordConfirmation)}
         {...register("passwordConfirmation")}
@@ -249,13 +262,19 @@ function AccountForm({ email, withRa, onSubmit, onUnusable }: { email: string; w
   );
 }
 
-function RaField({ error, ...props }: { error?: string } & UseFormRegisterReturn) {
+/** `enterKeyHint`: "next" before the passwords, "done" when the RA is the only field. */
+function RaField({ error, enterKeyHint, ...props }: { error?: string; enterKeyHint: "next" | "done" } & UseFormRegisterReturn) {
   return (
     <Field
       id={FIELD_IDS.ra}
       label="RA"
       hint="Seu registro acadêmico: letras, números, ponto, barra e hífen."
+      // An identifier: no autofill token fits, and no correction or capitalization may change it.
       autoComplete="off"
+      spellCheck={false}
+      autoCapitalize="none"
+      autoCorrect="off"
+      enterKeyHint={enterKeyHint}
       required
       error={error}
       {...props}
@@ -347,7 +366,7 @@ function SignInAcceptance({ email, raRequired, signedInAs, loginPath, onSubmit, 
         Você está conectado como <strong>{signedInAs.email}</strong>. A turma entra na sua conta.
       </p>
       <ErrorSummary errors={errors} title="Não foi possível aceitar o convite" />
-      {raRequired ? <RaField error={errorFor(FIELD_IDS.ra)} {...register("ra")} /> : null}
+      {raRequired ? <RaField enterKeyHint="done" error={errorFor(FIELD_IDS.ra)} {...register("ra")} /> : null}
       <SubmitButton pending={pending} pendingLabel="Aceitando…">
         Aceitar convite
       </SubmitButton>

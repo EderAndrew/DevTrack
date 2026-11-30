@@ -99,6 +99,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         type="password"
         label="Nova senha"
         autoComplete="new-password"
+        enterKeyHint="next"
         hint={INVITATION_PASSWORD_HINT}
         required
         error={errorFor("senha")}
@@ -109,6 +110,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         type="password"
         label="Confirme a nova senha"
         autoComplete="new-password"
+        enterKeyHint="done"
         required
         error={errorFor("confirmacao")}
         {...register("confirmation")}

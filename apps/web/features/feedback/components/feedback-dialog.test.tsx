@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectNoA11yViolations } from "../../../test/a11y";
@@ -81,8 +81,24 @@ describe("020/US1 \"Enviar feedback\"", () => {
     expect(textbox.getAttribute("aria-invalid")).toBe("true");
     expect(textbox.getAttribute("aria-describedby")).toContain(messageError.closest("[id]")!.id);
     const categoryError = screen.getByText("Escolha uma categoria.");
-    expect(screen.getByRole("group", { name: "Categoria" }).getAttribute("aria-describedby")).toBe(categoryError.closest("[id]")!.id);
+    const group = screen.getByRole("group", { name: "Categoria (obrigatório)" });
+    expect(group.getAttribute("aria-describedby")).toBe(categoryError.closest("[id]")!.id);
+    // The error state is on the options, as on the message field.
+    const options = within(group).getAllByRole("radio");
+    expect(options.every((radio) => radio.getAttribute("aria-invalid") === "true")).toBe(true);
+    expect(group.hasAttribute("aria-invalid")).toBe(false);
     expect(posts).toEqual([]);
+  });
+
+  it("a categoria é obrigatória como a mensagem: \"(obrigatório)\" na legenda e required nas opções", async () => {
+    const { user } = setup();
+    await openDialog(user);
+    const group = screen.getByRole("group", { name: "Categoria (obrigatório)" });
+    const options = within(group).getAllByRole("radio") as HTMLInputElement[];
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every((radio) => radio.required)).toBe(true);
+    // The DS Label's name loses the span's leading space in Testing Library's computation (browsers keep it).
+    expect(screen.getByRole("textbox", { name: /^Mensagem ?\(obrigatório\)$/ })).toBeTruthy();
   });
 
   it("020/US1-2 o contador conta caracteres como o aluno vê (emoji conta 1) e recusa mais de 2.000", async () => {

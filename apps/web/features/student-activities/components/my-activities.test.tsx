@@ -120,6 +120,35 @@ describe("012/US2 Minhas atividades", () => {
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
+  it("a lista nova de um filtro é anunciada (região de status), mas não a da página ao abrir", async () => {
+    const { rerender } = setup({
+      [listRoute()]: json(200, { items: [summary({ title: "Primeira" })], nextCursor: null }),
+      [listRoute("status=OVERDUE")]: json(200, { items: [], nextCursor: null }),
+      [listRoute("status=PENDING")]: json(200, {
+        items: [summary({ id: "a1", title: "Pendente 1" }), summary({ id: "a2", title: "Pendente 2" })],
+        nextCursor: "c1",
+      }),
+    });
+    await screen.findByRole("heading", { name: "Primeira" });
+    expect(screen.queryByText(/exibidas?(, há mais para carregar)?\.$/)).toBeNull();
+    rerender(<MyActivities filters={{ status: "OVERDUE", type: null }} materia={null} />);
+    expect((await screen.findByText("0 atividades exibidas.")).closest("[role=status]")).toBeTruthy();
+    rerender(<MyActivities filters={{ status: "PENDING", type: null }} materia={null} />);
+    expect((await screen.findByText("2 atividades exibidas, há mais para carregar.")).closest("[role=status]")).toBeTruthy();
+  });
+
+  it("\"Carregar mais\" na última página leva o foco ao primeiro item novo, já que o botão some", async () => {
+    const { user } = setup({
+      [listRoute()]: json(200, { items: [summary({ id: "p1", title: "Primeira" })], nextCursor: "c1" }),
+      [listRoute("cursor=c1")]: json(200, { items: [summary({ id: "p2", title: "Segunda" })], nextCursor: null }),
+    });
+    await screen.findByRole("heading", { name: "Primeira" });
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+    const second = (await screen.findByRole("heading", { name: "Segunda" })).closest("li")!;
+    expect(document.activeElement).toBe(second);
+    expect(second.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("012/US2-4 \"Limpar filtros\" só com filtro ativo, e a contagem diz quantas estão exibidas", async () => {
     const { user } = setup(
       { [listRoute("status=PENDING")]: json(200, { items: [summary({ title: "Uma" }), summary({ title: "Outra" })], nextCursor: "c1" }) },
