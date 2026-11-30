@@ -247,6 +247,46 @@ describe("031/US3 StudentCalendarCard — o calendário da matéria no Painel", 
     expect(within(card()).getByText("Agosto 2026")).toBeTruthy();
   });
 
+  it("a semana nova é anunciada na região do detalhe, e uma seta que chega ao extremo leva o foco para a outra", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await screen.findByText("16–22 nov");
+    // Opening the card announces nothing about the week (only after a move).
+    expect(detail().textContent).not.toContain("Semana de");
+
+    const next = screen.getByRole("button", { name: "Próxima semana" });
+    await user.click(next);
+    expect(detail().textContent).toContain("Semana de 23 a 29 de novembro.");
+    await user.click(next);
+    expect(detail().textContent).toContain("Semana de 30 de novembro a 6 de dezembro.");
+    await user.click(next);
+    // The last week: the arrow is disabled under the focus, which goes to "Semana anterior" instead of the page.
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Semana anterior" }));
+    // A day chosen afterwards takes the region's place (no week sentence).
+    await user.click(screen.getByRole("button", { name: /^Segunda-feira, 7 de dezembro/ }));
+    expect(detail().textContent).not.toContain("Semana de");
+
+    const previous = screen.getByRole("button", { name: "Semana anterior" }) as HTMLButtonElement;
+    previous.focus();
+    while (!previous.disabled) await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Próxima semana" }));
+  });
+
+  it("escolher um dia não muda a largura da borda: todos com 2 px, só a cor muda (hoje tracejado)", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await screen.findByText("16–22 nov");
+    // The DS Button is `border-2 border-transparent`; a bare `border` (1 px) on a day would make the week jump.
+    const sameWidth = (button: HTMLElement) => button.className.includes("border-2") && !/(^|\s)border(\s|$)/.test(button.className);
+    expect(dayButtons().every(sameWidth)).toBe(true);
+    const today = screen.getByRole("button", { name: /^Segunda-feira, 16 de novembro, hoje/ });
+    await user.click(screen.getByRole("button", { name: /^Terça-feira, 17 de novembro/ }));
+    expect(today.className).toContain("border-dashed");
+    expect(today.className).toContain("border-primary");
+    expect(dayButtons().every(sameWidth)).toBe(true);
+  });
+
   it("031/US3-10 disciplina sem marcações ou sem período: só o aviso, sem a semana", async () => {
     const empty = renderCard(calendar({ days: [] }));
     expect(
