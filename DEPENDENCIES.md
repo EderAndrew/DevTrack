@@ -43,6 +43,16 @@ transitivas. Corrigidos com `overrides`, sem trocar dependências diretas:
 
 **Remover esses overrides** quando as dependências que os trazem exigirem as versões corrigidas.
 
+Em 2026-11-30, o OSV-Scanner apontou 1 high em produção que o `pnpm audit` ainda não listava. Corrigido com `overrides`,
+dentro da mesma versão maior:
+
+| Pacote | De → para | Trazido por | Avisos | Exposição antes da correção |
+|--------|-----------|-------------|--------|------------------------------|
+| `effect` | 3.20.0 → 3.22.5 (`^3.22.1`) | `@prisma/config` 7.10.1 (fixa 3.20.0), via `prisma` e `@prisma/client` | GHSA-7589-6fvf-x4pw (high) | ReDoS em `Schema.TemplateLiteral`; o Prisma usa o `effect` para ler a própria configuração do repositório, nunca entrada de usuário |
+
+Validado com `prisma validate`, `prisma generate`, `prisma migrate status`, o build, a checagem de tipos e a suíte
+completa da API. **Remover o override** quando o `@prisma/config` depender de `effect` ≥ 3.22.1.
+
 **Aceito por enquanto:** `minimatch` 9.0.9 e 10.2.6, GHSA-g3hv-75wg-m249 (moderate), só em
 desenvolvimento via `@swc/cli`. A correção é a versão maior 11, que essa dependência não declara.
 `pnpm audit --prod` fica limpo.
