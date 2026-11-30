@@ -3,6 +3,7 @@
 import { ActivityTypeSchema, StudentActivityFilterSchema } from "@repo/contracts";
 import { ChartColumn, CircleCheck, ListChecks, type LucideIcon, Trophy, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { StudentActivityListFilters } from "../api/student-activities";
 import { useCurrentSubject, useForgetMissingSubject } from "../hooks/use-current-subject";
+import { useFocusLoadedItem } from "../hooks/use-focus-loaded-item";
 import { useStudentActivities } from "../hooks/use-student-activities";
 import { ACTIVITY_TYPE_LABELS, FILTER_OPTIONS, formatHundredths, gradeSummary, myActivitiesHref, type GradeSummary } from "../schemas/student-activity";
 import { ActivityCard } from "./activity-card";
@@ -21,6 +23,10 @@ export const MY_ACTIVITIES_SUBTITLE = "Acompanhe suas entregas, consulte suas no
 
 /** "Exibindo 3 atividades" (only what is loaded: the list is paged by "Carregar mais", the API sends no total). */
 export const shownLabel = (count: number) => `Exibindo ${count} ${count === 1 ? "atividade" : "atividades"}`;
+
+/** Announced in a `role="status"` region when the subject or a filter changes the list (never on opening the page). */
+export const shownResults = (count: number, more: boolean) =>
+  `${count} ${count === 1 ? "atividade exibida" : "atividades exibidas"}${more ? ", há mais para carregar" : ""}.`;
 
 export const NO_GRADE_YET = "Nenhuma nota liberada nas exibidas";
 
@@ -108,6 +114,14 @@ export function MyActivities({ filters, materia }: MyActivitiesProps) {
   const forgetting = useForgetMissingSubject(subject, classId, query.error);
   const go = (next: Partial<StudentActivityListFilters> & { materia?: string }) =>
     router.replace(myActivitiesHref({ ...filters, materia: classId, ...next }));
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const { container: loadedRef, loadMore } = useFocusLoadedItem<HTMLUListElement>(items.length);
+  // The count is announced once the list was asked for something other than what the page opened with.
+  const resultsKey = subject.isPending ? null : myActivitiesHref({ ...filters, materia: classId });
+  const [openedWith, setOpenedWith] = useState<string | null>(null);
+  const [announcing, setAnnouncing] = useState(false);
+  if (openedWith === null && resultsKey !== null) setOpenedWith(resultsKey);
+  if (!announcing && openedWith !== null && resultsKey !== null && resultsKey !== openedWith) setAnnouncing(true);
 
   const header = (
     <PageHeader
@@ -128,12 +142,15 @@ export function MyActivities({ filters, materia }: MyActivitiesProps) {
       </>
     );
 
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const filtered = Boolean(filters.status || filters.type);
   return (
     <>
       {header}
       <div className="flex flex-col gap-4">
+        {/* Outside the list, which is replaced while a new one loads; empty then, so the same count is said again. */}
+        <p role="status" className="sr-only">
+          {announcing && query.isSuccess && !forgetting ? shownResults(items.length, query.hasNextPage) : ""}
+        </p>
         {subject.current && subject.unavailable ? <SubjectUnavailableNotice /> : null}
         {query.isSuccess ? <GradeSummaryCards summary={gradeSummary(items)} /> : null}
         <form
@@ -197,9 +214,9 @@ export function MyActivities({ filters, materia }: MyActivitiesProps) {
               </p>
               <p className="m-0 text-caption text-text-secondary">Ordenadas pelo prazo</p>
             </div>
-            <ul aria-label="Suas atividades" className="m-0 flex list-none flex-col gap-4 p-0">
-              {items.map((item) => (
-                <li key={item.id}>
+            <ul ref={loadedRef} aria-label="Suas atividades" className="m-0 flex list-none flex-col gap-4 p-0">
+              {items.map((item, index) => (
+                <li key={item.id} data-load-item={index}>
                   <ActivityCard item={item} headingLevel="h2" />
                 </li>
               ))}
@@ -212,7 +229,7 @@ export function MyActivities({ filters, materia }: MyActivitiesProps) {
                 className="self-start"
                 aria-disabled={query.isFetchingNextPage || undefined}
                 onClick={() => {
-                  if (!query.isFetchingNextPage) void query.fetchNextPage();
+                  if (!query.isFetchingNextPage) loadMore(() => query.fetchNextPage());
                 }}
               >
                 {query.isFetchingNextPage ? "Carregando…" : "Carregar mais"}

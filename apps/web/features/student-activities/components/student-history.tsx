@@ -23,6 +23,7 @@ import { myClassesKeys, useMyClasses } from "@/features/my-classes/hooks/use-my-
 import { mySubjectClasses } from "@/features/my-classes/schemas/my-classes";
 import { formatDayMonth, formatTime, formatWeekdayTime } from "@/lib/messages/dates";
 import { type StudentHistoryFilters, toApiError } from "../api/student-activities";
+import { useFocusLoadedItem } from "../hooks/use-focus-loaded-item";
 import { useOwnIntegrity, useStudentHistory } from "../hooks/use-student-activities";
 import {
   ALL_SUBJECTS,
@@ -203,8 +204,8 @@ function HistoryTable({ items }: { items: readonly StudentHistoryItem[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id}>
+          {items.map((item, index) => (
+            <TableRow key={item.id} data-load-item={index}>
               <TableCell>
                 {/* 029/US2-4: a cancelled row is plain text — its routes answer 404. */}
                 {historyRowOpens(item) ? (
@@ -254,7 +255,7 @@ const CARD = "flex flex-col gap-2 rounded-lg border border-border bg-card p-4 te
 function HistoryCards({ items }: { items: readonly StudentHistoryItem[] }) {
   return (
     <ul aria-label={HISTORY_CAPTION} className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const content = (
           <>
             <span className="flex items-start justify-between gap-2">
@@ -270,7 +271,7 @@ function HistoryCards({ items }: { items: readonly StudentHistoryItem[] }) {
           </>
         );
         return (
-          <li key={item.id}>
+          <li key={item.id} data-load-item={index}>
             {historyRowOpens(item) ? (
               <Link href={activityHref(item.id)} className={CARD}>
                 {content}
@@ -431,6 +432,7 @@ export function StudentHistory({ filters: address = ALL }: { filters?: StudentHi
   };
   const pages = query.data?.pages ?? [];
   const items = pages.flatMap((page) => page.items);
+  const { container: loadedRef, loadMore } = useFocusLoadedItem<HTMLDivElement>(items.length);
   const first = pages[0];
 
   if (subject.waiting || query.isPending || missing !== null) return <Loading label={HISTORY_LOADING} />;
@@ -484,8 +486,11 @@ export function StudentHistory({ filters: address = ALL }: { filters?: StudentHi
                 <p className="m-0 py-6 text-center text-text-secondary">{current.empty}</p>
               ) : (
                 <>
-                  <HistoryTable items={items} />
-                  <HistoryCards items={items} />
+                  {/* `contents`: only the container where "Carregar mais" looks for the first new row or card. */}
+                  <div ref={loadedRef} className="contents">
+                    <HistoryTable items={items} />
+                    <HistoryCards items={items} />
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-body-sm text-text-secondary">
                     <span>{historyFooter(items.length, latest.total)}</span>
                     <span>{HISTORY_ORDER}</span>
@@ -502,7 +507,7 @@ export function StudentHistory({ filters: address = ALL }: { filters?: StudentHi
               className="self-start"
               aria-disabled={query.isFetchingNextPage || undefined}
               onClick={() => {
-                if (!query.isFetchingNextPage) void query.fetchNextPage();
+                if (!query.isFetchingNextPage) loadMore(() => query.fetchNextPage());
               }}
             >
               {query.isFetchingNextPage ? "Carregando…" : "Carregar mais"}

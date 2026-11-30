@@ -216,6 +216,20 @@ describe("028/US1 Histórico: totais e lista redesenhada", () => {
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
+  it("\"Carregar mais\" na última página leva o foco à primeira linha nova, já que o botão some", async () => {
+    const { user } = setup({
+      [HISTORY]: json(200, page([graded, waiting], { nextCursor: "c1", total: 4 })),
+      [`${HISTORY}?cursor=c1`]: json(200, page([collections, exam], { total: 4 })),
+    });
+    await table();
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+    await screen.findByText("Exibindo 4 de 4 atividades");
+    // The table and the phone cards are both in the page; jsdom has no layout, so the first one (the table's row) wins.
+    const row = (await rowOf(collections.title)) as HTMLElement;
+    expect(document.activeElement).toBe(row);
+    expect(row.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("028/FR-019 um título com HTML aparece como texto", async () => {
     setup({ [HISTORY]: json(200, page([entry({ title: "<b>negrito</b>" })])) });
     const row = await rowOf("<b>negrito</b>");
