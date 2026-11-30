@@ -85,6 +85,11 @@ function ClassesSearch({ value, onApply }: { value: string; onApply: (text: stri
         className="pl-10"
         maxLength={SEARCH_MAX}
         placeholder={SEARCH_LABEL}
+        // Names of turmas and disciplinas, not prose: no correction may change what is searched.
+        spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="none"
+        enterKeyHint="search"
         value={text}
         onChange={(event) => {
           const next = event.target.value;
@@ -190,7 +195,15 @@ export function MyClasses({ welcome, showRanking = false }: MyClassesProps) {
             {shown.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-6 text-center">
                 <p className="m-0 text-text-secondary">{NO_RESULTS}</p>
-                <Button type="button" variant="secondary" onClick={filters.clear}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    filters.clear();
+                    // This button leaves with the empty result: the focus goes to the (now empty) search instead.
+                    document.getElementById(SEARCH_ID)?.focus();
+                  }}
+                >
                   {CLEAR_FILTERS}
                 </Button>
               </div>
