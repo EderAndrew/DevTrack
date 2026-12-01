@@ -98,14 +98,18 @@ export function FeedbackDialog({ trigger }: { trigger: ReactNode }) {
             <DialogTitle>{SEND_FEEDBACK}</DialogTitle>
             <DialogDescription>{FEEDBACK_DESCRIPTION}</DialogDescription>
           </DialogHeader>
-          <RadioGroup
-            legend={CATEGORY_LEGEND}
-            aria-invalid={categoryError ? true : undefined}
-            aria-describedby={categoryError ? CATEGORY_ERROR_ID : undefined}
-          >
+          <RadioGroup legend={CATEGORY_LEGEND} required aria-describedby={categoryError ? CATEGORY_ERROR_ID : undefined}>
             {FeedbackCategorySchema.options.map((category) => (
               <label key={category} className="flex items-start gap-2 text-body">
-                <Radio value={category} disabled={send.isPending} {...register("category")} />
+                {/* Required like the message (the schema validates: the form is `noValidate`); the error state is on
+                    the options, which are the controls. */}
+                <Radio
+                  value={category}
+                  disabled={send.isPending}
+                  required
+                  aria-invalid={categoryError ? true : undefined}
+                  {...register("category")}
+                />
                 <span className="flex flex-col">
                   {CATEGORY_LABELS[category]}
                   {CATEGORY_HINTS[category] ? <span className="text-caption text-text-secondary">{CATEGORY_HINTS[category]}</span> : null}

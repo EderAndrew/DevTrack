@@ -21,7 +21,8 @@ async function rankingRow(scope: Page | Locator, name: string): Promise<string[]
   const row = scope.getByRole("row").filter({ hasText: name });
   // The ranking loads after the page: wait for the row before reading its cells.
   await expect(row).toBeVisible();
-  return row.getByRole("cell").allInnerTexts();
+  // The student's name is the row header (`th scope="row"`), the rest are cells.
+  return row.locator("th, td").allInnerTexts();
 }
 
 /**

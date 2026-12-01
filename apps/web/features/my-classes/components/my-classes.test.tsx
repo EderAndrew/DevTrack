@@ -121,6 +121,8 @@ describe("MyClasses — Minhas turmas (030)", () => {
     const ranking = within(bd).getByRole("link", { name: "Ver ranking de Banco de Dados · ADS 4NA" });
     expect(ranking.getAttribute("href")).toBe(`/minhas-turmas/${BD_ID}/ranking`);
     expect(screen.getByRole("link", { name: "Ver ranking de Algoritmos · ADS 3NA" })).toBeTruthy();
+    // The panel is part of its card (an article), not one more "Ranking da turma" region per disciplina.
+    expect(screen.queryAllByRole("region", { name: "Ranking da turma" })).toEqual([]);
     await expectNoA11yViolations(container);
   });
 
@@ -365,6 +367,17 @@ describe("MyClasses — Minhas turmas (030)", () => {
       expect(headings()).toEqual(["Object Oriented Programming", "Banco de Dados"]);
       expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
       expect((screen.getByRole("combobox", { name: "Ano" }) as HTMLSelectElement).value).toBe("2026");
+      // The button is gone with the empty result: the focus goes to the (empty) search, never to the page's start.
+      expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    });
+
+    it("a busca procura nomes: sem corretor, maiúscula automática ou verificação ortográfica, e Enter de busca", async () => {
+      fetchMock.mockResolvedValueOnce(json(200, LIST));
+      renderWithProviders(<MyClasses welcome={false} />);
+      const search = await screen.findByRole("searchbox", { name: "Buscar turma ou disciplina" });
+      expect(
+        Object.fromEntries(["spellcheck", "autocorrect", "autocapitalize", "enterkeyhint"].map((name) => [name, search.getAttribute(name)])),
+      ).toEqual({ spellcheck: "false", autocorrect: "off", autocapitalize: "none", enterkeyhint: "search" });
     });
 
     it("030/US2-5 aba \"Todas as turmas\" com a contagem do ano (sem a busca) e o rodapé", async () => {

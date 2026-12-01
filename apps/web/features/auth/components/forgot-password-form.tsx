@@ -53,7 +53,18 @@ export function ForgotPasswordForm() {
       aria-label="Recuperar senha"
     >
       <ErrorSummary errors={errors} title="Não foi possível enviar" />
-      <Field id="email" type="email" label="E-mail" autoComplete="email" required error={errorFor("email")} {...register("email")} />
+      {/* `username` offers the account's saved e-mail (as on /entrar), not an address-book one; the only field, so Enter sends. */}
+      <Field
+        id="email"
+        type="email"
+        label="E-mail"
+        autoComplete="username"
+        spellCheck={false}
+        enterKeyHint="send"
+        required
+        error={errorFor("email")}
+        {...register("email")}
+      />
       <SubmitButton pending={formState.isSubmitting} pendingLabel="Enviando…">
         Enviar link
       </SubmitButton>

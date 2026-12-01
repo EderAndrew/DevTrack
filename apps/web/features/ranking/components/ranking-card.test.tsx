@@ -15,7 +15,7 @@ describe("013/US4 cartão de ranking do painel", () => {
     renderWithProviders(<RankingCard ranking={{ class: CLASS, top: TOP }} />);
     const card = screen.getByRole("region", { name: "Ranking — POO Noturno" });
     const rows = within(card).getAllByRole("row").slice(1);
-    expect(rows.map((tr) => within(tr).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
+    expect(rows.map((tr) => Array.from(tr.querySelectorAll("th, td"), (cell) => cell.textContent))).toEqual([
       ["1º", "Ana Lima", "105"],
       ["2º", "Bruno Alves", "60"],
       ["2º", "Carla Dias", "60"],

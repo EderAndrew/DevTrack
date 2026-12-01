@@ -216,6 +216,20 @@ describe("028/US1 Histórico: totais e lista redesenhada", () => {
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
+  it("\"Carregar mais\" na última página leva o foco à primeira linha nova, já que o botão some", async () => {
+    const { user } = setup({
+      [HISTORY]: json(200, page([graded, waiting], { nextCursor: "c1", total: 4 })),
+      [`${HISTORY}?cursor=c1`]: json(200, page([collections, exam], { total: 4 })),
+    });
+    await table();
+    await user.click(screen.getByRole("button", { name: "Carregar mais" }));
+    await screen.findByText("Exibindo 4 de 4 atividades");
+    // The table and the phone cards are both in the page; jsdom has no layout, so the first one (the table's row) wins.
+    const row = (await rowOf(collections.title)) as HTMLElement;
+    expect(document.activeElement).toBe(row);
+    expect(row.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("028/FR-019 um título com HTML aparece como texto", async () => {
     setup({ [HISTORY]: json(200, page([entry({ title: "<b>negrito</b>" })])) });
     const row = await rowOf("<b>negrito</b>");
@@ -347,6 +361,29 @@ describe("028/US3 Histórico: buscar e filtrar por matéria", () => {
     expect(router.replace).toHaveBeenLastCalledWith("/historico?busca=lista");
     expect(await screen.findByRole("link", { name: "Lista de herança" })).toBeTruthy();
     expect(historyCalls(api).filter((url) => /q=l(i|is|ist)?$/.test(url))).toEqual([]);
+  });
+
+  it("a busca não corrige nem capitaliza o que se digita e o Enter do teclado móvel diz buscar", async () => {
+    setup({ [CLASSES]: classes(), [HISTORY]: json(200, page(FOUR)) });
+    const box = await search();
+    const attrs = Object.fromEntries(["spellcheck", "autocorrect", "autocapitalize", "enterkeyhint"].map((n) => [n, box.getAttribute(n)]));
+    expect(attrs).toEqual({ spellcheck: "false", autocorrect: "off", autocapitalize: "none", enterkeyhint: "search" });
+  });
+
+  it("o resultado de uma busca é anunciado (região de status), mas não o da página ao abrir", async () => {
+    const { user } = setup({
+      [CLASSES]: classes(),
+      [HISTORY]: json(200, page(FOUR)),
+      [`${HISTORY}?q=prova`]: json(200, page([exam], { total: 1 })),
+      [`${HISTORY}?q=xyz`]: json(200, page([], { total: 0 })),
+    });
+    const box = await search();
+    expect(screen.queryByText(/atividades? encontradas?\.$/)).toBeNull();
+    await user.type(box, "prova{Enter}");
+    expect((await screen.findByText("1 atividade encontrada.")).closest("[role=status]")).toBeTruthy();
+    await user.clear(box);
+    await user.type(box, "xyz{Enter}");
+    expect((await screen.findByText("0 atividades encontradas.")).closest("[role=status]")).toBeTruthy();
   });
 
   it("028/US3-5 a busca logo depois de trocar de aba, antes de o endereço mudar, mantém a aba escolhida", async () => {

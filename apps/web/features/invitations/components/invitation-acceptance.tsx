@@ -214,11 +214,24 @@ export function InvitationAcceptance({ token: tokenFromUrl, signedInAs = null }:
         </Notice>
       ) : null}
       <ErrorSummary errors={errors} title="Não foi possível aceitar" />
+      {/* Shown only, never sent: the account's username, so the password manager saves the new password with it. */}
+      <Field
+        id="email"
+        name="email"
+        type="email"
+        label="E-mail"
+        hint="O e-mail do convite; não pode ser alterado."
+        value={email}
+        readOnly
+        autoComplete="username"
+        spellCheck={false}
+      />
       <Field
         id="senha"
         type="password"
         label="Nova senha"
         autoComplete="new-password"
+        enterKeyHint="next"
         hint={INVITATION_PASSWORD_HINT}
         required
         error={errorFor("senha")}
@@ -229,6 +242,7 @@ export function InvitationAcceptance({ token: tokenFromUrl, signedInAs = null }:
         type="password"
         label="Confirmar senha"
         autoComplete="new-password"
+        enterKeyHint="done"
         required
         error={errorFor("confirmar-senha")}
         {...passwordForm.register("passwordConfirmation")}

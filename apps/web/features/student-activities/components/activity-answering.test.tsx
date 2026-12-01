@@ -81,6 +81,8 @@ describe("012/US3 tela de responder a atividade", () => {
     await user.click(screen.getByRole("button", { name: "Iniciar atividade" }));
     expect(await screen.findByRole("navigation", { name: "Questões" })).toBeTruthy();
     expect(api.calls.map((call) => `${call.method} ${call.url}`)).toContain(START);
+    // "Iniciar atividade" is gone: the focus goes to the first question, never to the page's start.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Questão 1" }));
     expect(screen.getByText("Questão 1 de 3")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Questão 1" })).toBeTruthy();
     expect(screen.getByText("Pergunta e resposta · Vale 0,40")).toBeTruthy();
@@ -246,6 +248,10 @@ describe("012/US3 tela de responder a atividade", () => {
       const dialog = await screen.findByRole("alertdialog");
       expect(within(dialog).getByText(SUBMIT_CONFIRMATION)).toBeTruthy();
       expect(within(dialog).getByText("3 questões em branco.")).toBeTruthy();
+      // The blank count is part of the dialog's description, read when it opens.
+      const described = (dialog.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "");
+      expect(described.join(" ")).toContain("3 questões em branco.");
+      expect(described.join(" ")).toContain(SUBMIT_CONFIRMATION);
       await expectNoA11yViolations(container.ownerDocument.body);
       await user.click(within(dialog).getByRole("button", { name: "Voltar às questões" }));
       expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -266,6 +272,8 @@ describe("012/US3 tela de responder a atividade", () => {
       const body = JSON.parse(String(fetchMock.mock.calls.find(([url, init]) => url.endsWith("/submit") && init.method === "POST")![1].body));
       expect(body).toEqual({ answers: [{ questionId: open.id, answer: { kind: "TEXT", text: "na entrega" }, baseRevision: 0 }] });
       expect(screen.queryByRole("button", { name: "Entregar atividade" })).toBeNull();
+      // The focused "Entregar atividade" is gone: the focus goes to "Respostas", never to the page's start.
+      expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Respostas" }));
       expect((screen.getByLabelText("Sua resposta") as HTMLTextAreaElement).disabled).toBe(true);
       expect(readPendingAnswers("aluno-1", activity.id)).toEqual([]);
     });
@@ -437,6 +445,8 @@ describe("013/US2 responder e concluir um Exercício", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Concluir" }));
     expect(await screen.findByRole("heading", { name: "Resultado da tentativa 1" })).toBeTruthy();
+    // The answering screen is gone: the focus goes to the result, never to the page's start.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Resultado da tentativa 1" }));
     const sent = (vi.mocked(fetch).mock.calls.find(([url, init]) => `${init?.method} ${url}` === COMPLETE)![1]?.body) as string;
     expect(JSON.parse(sent).answers).toEqual([{ questionId: open.id, answer: { kind: "TEXT", text: "Esconder o estado." }, baseRevision: 0 }]);
     // The offline buffer of the activity is cleared with the conclusion.

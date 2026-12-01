@@ -28,6 +28,13 @@ describe("ResetPasswordForm (US8-2, US8-4, FR-075)", () => {
     await user.click(screen.getByRole("button", { name: "Redefinir senha" }));
   };
 
+  it("senhas novas com a tecla Enter do teclado móvel: avança na nova senha, conclui na confirmação", () => {
+    renderWithProviders(<ResetPasswordForm token={TOKEN} />);
+    const attrs = (el: HTMLElement) => ({ autocomplete: el.getAttribute("autocomplete"), enterkeyhint: el.getAttribute("enterkeyhint") });
+    expect(attrs(screen.getByLabelText(/^Nova senha/))).toEqual({ autocomplete: "new-password", enterkeyhint: "next" });
+    expect(attrs(screen.getByLabelText(/^Confirme a nova senha/))).toEqual({ autocomplete: "new-password", enterkeyhint: "done" });
+  });
+
   it("tira o token da URL, envia só {token, password} e confirma", async () => {
     fetchMock.mockResolvedValue(json(200, { message: "Senha redefinida. Entre com a nova senha." }));
     const { container } = renderWithProviders(<ResetPasswordForm token={TOKEN} />);

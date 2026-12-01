@@ -80,7 +80,8 @@ export function SubjectCard({ card, showRanking }: SubjectCardProps) {
       </div>
 
       {withRanking && card.classId !== null ? (
-        <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5" aria-labelledby={`${headingId}-ranking`}>
+        // Part of the card (its article), not one more "Ranking da turma" region per disciplina.
+        <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
           <span className="flex size-11 items-center justify-center rounded-md bg-primary-subtle text-primary">
             <Trophy aria-hidden="true" className="size-5" />
           </span>
@@ -95,7 +96,7 @@ export function SubjectCard({ card, showRanking }: SubjectCardProps) {
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-        </section>
+        </div>
       ) : null}
     </article>
   );
