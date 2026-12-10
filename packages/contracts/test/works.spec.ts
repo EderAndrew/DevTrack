@@ -25,8 +25,8 @@ import {
 
 describe("011 enums do banco de trabalhos", () => {
   it("têm exatamente os valores do data-model", () => {
-    expect(WorkQuestionTypeSchema.options).toEqual(["OPEN_ANSWER", "MULTIPLE_CHOICE", "CODE"]);
-    expect(WorkGradingStrategySchema.options).toEqual(["EXACT_MATCH", "TEST_CASES", "AI_REVIEW"]);
+    expect(WorkQuestionTypeSchema.options).toEqual(["OPEN_ANSWER", "MULTIPLE_CHOICE", "CODE", "CRITERION"]);
+    expect(WorkGradingStrategySchema.options).toEqual(["EXACT_MATCH", "TEST_CASES", "AI_REVIEW", "RUBRIC"]);
     expect(WorkDifficultySchema.options).toEqual(["BASIC", "INTERMEDIATE", "ADVANCED"]);
     expect(WorkOriginSchema.options).toEqual(["MANUAL", "AI_GENERATED"]);
     expect(WorkStatusSchema.options).toEqual(["DRAFT", "APPROVED", "ARCHIVED"]);
@@ -281,6 +281,7 @@ describe("011/US8 formas da correção (contracts/grading.md)", () => {
       "AI_REVIEW_FAILED",
       "AI_REVIEW_OUT_OF_RANGE",
       "AI_REVIEW_UNAVAILABLE",
+      "RUBRIC_CRITERION",
     ]);
   });
 

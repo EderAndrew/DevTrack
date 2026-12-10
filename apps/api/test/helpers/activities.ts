@@ -266,6 +266,8 @@ export interface CreateActivityOptions {
   groupSize?: number | null;
   /** EXAM only (CHECK): default a new APPROVED exam of the teacher, with its subject. */
   sourceExamId?: string;
+  /** 033: HOMEWORK only (CHECK); default a fixed text for a HOMEWORK, null otherwise. */
+  homeworkStatement?: string | null;
   /** EXAM only (CHECK, 018 T3): defaults 60 min and 60 s. */
   durationMinutes?: number;
   inactivityLimitSeconds?: number;
@@ -285,7 +287,7 @@ export interface CreatedActivity {
   correctAlternativeIds: (string | null)[];
 }
 
-const STRATEGY = { OPEN_ANSWER: "AI_REVIEW", MULTIPLE_CHOICE: "EXACT_MATCH", CODE: "TEST_CASES" } as const;
+const STRATEGY = { OPEN_ANSWER: "AI_REVIEW", MULTIPLE_CHOICE: "EXACT_MATCH", CODE: "TEST_CASES", CRITERION: "RUBRIC" } as const;
 const cents = (value: number) => (value / 100).toFixed(2);
 
 /**
@@ -305,7 +307,9 @@ export async function createActivity(
   const exercise = type === "EXERCISE";
   // 018: an EXAM is always CONTROLLED, without help, PRESENT_ONLY, timed; since 032 with a period's end (CHECKs).
   const exam = type === "EXAM";
-  const specs = options.questions ?? [{ type: "MULTIPLE_CHOICE" as const }];
+  // 033: a HOMEWORK comes from a REPOSITORY work and its questions are rubric criteria (deferred trigger).
+  const homework = type === "HOMEWORK";
+  const specs = options.questions ?? [{ type: homework ? ("CRITERION" as const) : ("MULTIPLE_CHOICE" as const) }];
   const values = specs.map((spec) => spec.valueCents ?? 100);
   const totalCents = values.reduce((sum, value) => sum + value, 0);
   const languages = new Map<string, string>();
@@ -329,7 +333,10 @@ export async function createActivity(
     sourceSubjectId = created.subjectId;
   }
   if (!exercise && !exam && sourceWorkId === null) {
-    const work = await createWork(t, schoolClass.teacherId, sourceSubjectId ? { subjectId: sourceSubjectId } : {});
+    const work = await createWork(t, schoolClass.teacherId, {
+      ...(sourceSubjectId ? { subjectId: sourceSubjectId } : {}),
+      ...(homework ? { deliveryKind: "REPOSITORY" as const } : {}),
+    });
     sourceWorkId = work.id;
     sourceSubjectId = work.subjectId;
   }
@@ -337,7 +344,7 @@ export async function createActivity(
   for (const spec of specs) {
     sourceExerciseIds.push(
       exercise
-        ? (spec.sourceExerciseId ?? (await createExercise(t, schoolClass.teacherId, { type: spec.type, difficulty: spec.difficulty ?? "BASIC" })).id)
+        ? (spec.sourceExerciseId ?? (await createExercise(t, schoolClass.teacherId, { type: spec.type as Exclude<typeof spec.type, "CRITERION">, difficulty: spec.difficulty ?? "BASIC" })).id)
         : null,
     );
   }
@@ -355,7 +362,9 @@ export async function createActivity(
         questionCount: specs.length,
         publishAt,
         deadline: exercise ? null : exam ? examDeadline : (options.deadline ?? inAWeek),
-        latePolicy: exercise || exam ? null : (options.latePolicy ?? "REJECT"),
+        latePolicy: exercise || exam || homework ? null : (options.latePolicy ?? "REJECT"),
+        homeworkStatement:
+          options.homeworkStatement !== undefined ? options.homeworkStatement : homework ? "Enunciado do trabalho para casa" : null,
         sourceWorkId,
         sourceExamId,
         sourceSubjectId,
@@ -391,9 +400,16 @@ export async function createActivity(
           // Set by default only for an EXAM; a test may set or clear it to reach the trigger.
           examDifficulty: spec.examDifficulty !== undefined ? spec.examDifficulty : exam ? "BASIC" : null,
           sourceExerciseId: sourceExerciseIds[position],
-          statement: spec.statement ?? `Enunciado ${position + 1}`,
+          statement: spec.statement ?? (spec.type === "CRITERION" ? `Critério ${position + 1}` : `Enunciado ${position + 1}`),
           expectedAnswer: spec.type === "OPEN_ANSWER" ? (spec.expectedAnswer ?? "Resposta esperada") : null,
-          rubric: spec.type === "OPEN_ANSWER" ? (spec.rubric ?? null) : null,
+          rubric:
+            spec.type === "OPEN_ANSWER"
+              ? (spec.rubric ?? null)
+              : spec.type === "CRITERION"
+                ? spec.rubric === undefined
+                  ? "Descrição do critério"
+                  : spec.rubric
+                : null,
           instructions: spec.type === "CODE" ? (spec.instructions ?? null) : null,
           starterCode: spec.type === "CODE" ? (spec.starterCode ?? null) : null,
           expectedSolution: spec.type === "CODE" ? (spec.expectedSolution ?? "class Solucao {}") : null,

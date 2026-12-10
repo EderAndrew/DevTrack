@@ -3,9 +3,9 @@ import {
   type WorkGenerationRequest,
   WorkGenerationRequestSchema,
   type WorkGenerationRequestView,
-  type WorkQuestionType,
+  type GeneratedWorkQuestionType,
   type WorkQuestionTypeCounts,
-  WorkQuestionTypeSchema,
+  GeneratedWorkQuestionTypeSchema,
   workGenerationCounts,
 } from "@repo/contracts";
 import { z } from "zod";
@@ -33,9 +33,9 @@ export interface WorkGenerationFormValues {
   /** As typed, with a comma or a dot ("2,00"). */
   totalGrade: string;
   total: string;
-  types: WorkQuestionType[];
+  types: GeneratedWorkQuestionType[];
   distributionMode: "AUTO" | "MANUAL";
-  counts: Record<WorkQuestionType, string>;
+  counts: Record<GeneratedWorkQuestionType, string>;
   trickQuestions: string;
 }
 
@@ -99,7 +99,7 @@ export function previewWorkCounts(
   if (values.distributionMode === "AUTO")
     return workGenerationCounts({ total, types, distribution: { mode: "AUTO" } });
   return Object.fromEntries(
-    WorkQuestionTypeSchema.options.map((type) => [
+    GeneratedWorkQuestionTypeSchema.options.map((type) => [
       type,
       types.includes(type) ? (asInt(values.counts[type]) ?? 0) : 0,
     ]),
@@ -114,7 +114,7 @@ export function regenerationRequest(
   view: WorkGenerationRequestView,
   idempotencyKey: string,
 ): WorkGenerationRequest {
-  const types = WorkQuestionTypeSchema.options.filter(
+  const types = GeneratedWorkQuestionTypeSchema.options.filter(
     (type) => view.counts[type] > 0,
   );
   return {

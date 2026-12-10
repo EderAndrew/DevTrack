@@ -69,7 +69,8 @@ export function workQuestionContentRows(input: AnyWorkQuestionInput): WorkQuesti
   return {
     statement: input.statement,
     statementSearchKey: searchKey(input.statement),
-    explanation: input.explanation ?? null,
+    // A 033 criterion has no explanation (its contract variant takes none).
+    explanation: "explanation" in input ? (input.explanation ?? null) : null,
     gradingStrategy: definition.gradingStrategy,
     columns: definition.columns(input),
     alternatives: definition.alternatives(input),

@@ -5,7 +5,7 @@ import {
   WORK_ALTERNATIVES_MIN,
   WORK_QUESTION_TOPICS_MAX,
   type WorkGenerationRequest,
-  type WorkQuestionType,
+  type GeneratedWorkQuestionType,
 } from "@repo/contracts";
 import { READ_WORK_GENERATION_REQUEST, topicRef } from "../../../src/modules/work-ai/generation/request-content";
 import { searchKey } from "../../../src/platform/text/search-key";
@@ -29,7 +29,7 @@ export interface WorkGenerationExpected {
   /** The teacher's request, without the ids and the idempotency key (filled in by each run). */
   request: Pick<WorkGenerationRequest, "title" | "description" | "difficulty" | "totalGrade" | "total" | "types" | "distribution" | "trickQuestions">;
   /** The configuration the answer must follow: the counts the request records, and the language name of code. */
-  counts: Record<WorkQuestionType, number>;
+  counts: Record<GeneratedWorkQuestionType, number>;
   language: string | null;
   /** Terms of each topic by ref (compared without case and accents): a question covers its topics when it cites a term of one of them. */
   keyTerms: Record<string, string[]>;
@@ -93,7 +93,7 @@ function choiceStructureValid(question: GeneratedWorkQuestion): boolean {
  * inside the selection, and every selected topic cited.
  */
 function matchesConfig(expected: WorkGenerationExpected, questions: GeneratedWorkQuestion[]): boolean {
-  const counts: Record<WorkQuestionType, number> = { OPEN_ANSWER: 0, MULTIPLE_CHOICE: 0, CODE: 0 };
+  const counts: Record<GeneratedWorkQuestionType, number> = { OPEN_ANSWER: 0, MULTIPLE_CHOICE: 0, CODE: 0 };
   for (const question of questions) counts[question.type] += 1;
   const tricks = questions.filter((question) => question.type === "MULTIPLE_CHOICE" && question.isTrickQuestion).length;
   const refs = new Set(expected.topics.map((_, position) => topicRef(position)));
@@ -101,7 +101,7 @@ function matchesConfig(expected: WorkGenerationExpected, questions: GeneratedWor
   const language = expected.language === null ? null : searchKey(expected.language);
   return (
     questions.length === expected.request.total &&
-    (Object.keys(counts) as WorkQuestionType[]).every((type) => counts[type] === expected.counts[type]) &&
+    (Object.keys(counts) as GeneratedWorkQuestionType[]).every((type) => counts[type] === expected.counts[type]) &&
     questions.every((question) => question.difficulty === expected.request.difficulty) &&
     tricks === expected.request.trickQuestions &&
     questions.every(choiceStructureValid) &&

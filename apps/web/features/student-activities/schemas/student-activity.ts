@@ -16,7 +16,7 @@ import { MY_ACTIVITIES_PATH } from "@/lib/navigation";
 import type { StudentActivityListFilters } from "../api/student-activities";
 
 // Labels of 012 contracts/web-ui.md and contracts/student-status.md.
-export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = { EXERCISE: "Exercício", ASSIGNMENT: "Trabalho", EXAM: "Prova" };
+export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = { EXERCISE: "Exercício", ASSIGNMENT: "Trabalho", EXAM: "Prova", HOMEWORK: "Trabalho para casa" };
 export const STATUS_LABELS: Record<StudentActivityStatus, string> = {
   PENDING: "Pendente",
   IN_PROGRESS: "Em andamento",
@@ -45,7 +45,7 @@ export const FILTER_OPTIONS: Record<StudentActivityFilter, { label: string; slug
   COMPLETED: { label: "Entregues/concluídas", slug: "concluidas" },
 };
 /** "Tipo" filter: the URL value (`?tipo=`). */
-export const TYPE_SLUGS: Record<ActivityType, string> = { EXERCISE: "exercicio", ASSIGNMENT: "trabalho", EXAM: "prova" };
+export const TYPE_SLUGS: Record<ActivityType, string> = { EXERCISE: "exercicio", ASSIGNMENT: "trabalho", EXAM: "prova", HOMEWORK: "trabalho-para-casa" };
 
 export { MY_ACTIVITIES_PATH };
 
@@ -98,6 +98,7 @@ export const QUESTION_TYPE_LABELS: Record<WorkQuestionType, string> = {
   OPEN_ANSWER: "Pergunta e resposta",
   MULTIPLE_CHOICE: "Múltipla escolha",
   CODE: "Código",
+  CRITERION: "Critério",
 };
 
 /** Practice points as an integer, never a grade (013 K18): "1 ponto", "30 pontos". */

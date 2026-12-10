@@ -1,4 +1,4 @@
-import { type ExamQuestionEdit, ExamQuestionEditSchema, type GeneratedExam, type GeneratedExamQuestion, WorkQuestionTypeSchema } from "@repo/contracts";
+import { type ExamQuestionEdit, ExamQuestionEditSchema, type GeneratedExam, type GeneratedExamQuestion, GeneratedWorkQuestionTypeSchema } from "@repo/contracts";
 import { searchKey } from "../../../platform/text/search-key";
 import { examStructureViolations } from "../../exams/exam-rules";
 import { ProposalRejected } from "./proposal-rejected";
@@ -42,7 +42,7 @@ export function generatedQuestionEdit(generated: GeneratedExamQuestion): unknown
  */
 export function validateGeneratedExam({ questions }: GeneratedExam, { request, topics }: Pick<ExamGenerationRequestContent, "request" | "topics">): ExamQuestionEdit[] {
   if (questions.length !== request.quantity) throw new ProposalRejected("COUNT_MISMATCH");
-  for (const type of WorkQuestionTypeSchema.options) {
+  for (const type of GeneratedWorkQuestionTypeSchema.options) {
     if (questions.filter((question) => question.type === type).length !== request.counts[type]) throw new ProposalRejected("TYPE_MISMATCH");
   }
   const tricks = questions.filter((question) => question.type === "MULTIPLE_CHOICE" && question.isTrickQuestion).length;

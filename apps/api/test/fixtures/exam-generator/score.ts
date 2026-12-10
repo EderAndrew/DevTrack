@@ -4,7 +4,7 @@ import {
   GeneratedExamSchema,
   WORK_ALTERNATIVES_MAX,
   WORK_ALTERNATIVES_MIN,
-  type WorkQuestionType,
+  type GeneratedWorkQuestionType,
 } from "@repo/contracts";
 import { READ_EXAM_GENERATION_REQUEST } from "../../../src/modules/exam-ai/generation/request-content";
 import { searchKey } from "../../../src/platform/text/search-key";
@@ -89,14 +89,14 @@ function choiceStructureValid(question: GeneratedExamQuestion): boolean {
  * and at least one test case on code, and the structure of every multiple choice.
  */
 function matchesConfig(expected: ExamGenerationExpected, trace: ExamGenerationTrace, questions: GeneratedExamQuestion[]): boolean {
-  const counts: Record<WorkQuestionType, number> = { OPEN_ANSWER: 0, MULTIPLE_CHOICE: 0, CODE: 0 };
+  const counts: Record<GeneratedWorkQuestionType, number> = { OPEN_ANSWER: 0, MULTIPLE_CHOICE: 0, CODE: 0 };
   for (const question of questions) counts[question.type] += 1;
   const tricks = questions.filter((question) => question.type === "MULTIPLE_CHOICE" && question.isTrickQuestion).length;
   const chosen = new Set(trace.topicIds);
   const cited = new Set(questions.flatMap((question) => question.topicIds));
   return (
     questions.length === expected.request.quantity &&
-    (Object.keys(counts) as WorkQuestionType[]).every((type) => counts[type] === expected.request.distribution[type]) &&
+    (Object.keys(counts) as GeneratedWorkQuestionType[]).every((type) => counts[type] === expected.request.distribution[type]) &&
     tricks <= expected.request.trickCount &&
     questions.every(choiceStructureValid) &&
     questions.every((question) => question.type !== "CODE" || (question.languageId === trace.languageId && question.testCases.length > 0)) &&

@@ -29,10 +29,16 @@ export interface ActivityTypeDefinition {
    * present (ASSIGNMENT, done in class), or every ACTIVE enrollment (EXERCISE, free practice, 016/FR-007).
    */
   releaseMode: ReleaseMode;
+  /**
+   * How the student delivers (033 research RV1): answers to the questions in the platform, or the address of a GitHub
+   * repository (HOMEWORK), whose criteria are graded only by the teacher.
+   */
+  delivery: "ANSWERS" | "REPOSITORY";
 }
 
 export const ACTIVITY_TYPES: { readonly [T in ActivityType]: ActivityTypeDefinition } = {
-  ASSIGNMENT: { scoring: "GRADE", hasDeadline: true, hasLatePolicy: true, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: true, releaseMode: "PRESENT_ONLY" },
-  EXERCISE: { scoring: "POINTS", hasDeadline: false, hasLatePolicy: false, attempts: "PRACTICE", sourceCount: { min: 1, max: 10 }, workOptions: false, releaseMode: "ALL_ENROLLED" },
-  EXAM: { scoring: "GRADE", hasDeadline: true, hasLatePolicy: false, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: false, releaseMode: "PRESENT_ONLY" },
+  ASSIGNMENT: { scoring: "GRADE", hasDeadline: true, hasLatePolicy: true, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: true, releaseMode: "PRESENT_ONLY", delivery: "ANSWERS" },
+  EXERCISE: { scoring: "POINTS", hasDeadline: false, hasLatePolicy: false, attempts: "PRACTICE", sourceCount: { min: 1, max: 10 }, workOptions: false, releaseMode: "ALL_ENROLLED", delivery: "ANSWERS" },
+  EXAM: { scoring: "GRADE", hasDeadline: true, hasLatePolicy: false, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: false, releaseMode: "PRESENT_ONLY", delivery: "ANSWERS" },
+  HOMEWORK: { scoring: "GRADE", hasDeadline: true, hasLatePolicy: false, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: false, releaseMode: "ALL_ENROLLED", delivery: "REPOSITORY" },
 };

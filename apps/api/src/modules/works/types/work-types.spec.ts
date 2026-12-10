@@ -110,7 +110,7 @@ describe("011 registro de tipos de questão (research W5)", () => {
     expect(gradingStrategyOf("MULTIPLE_CHOICE")).toBe("EXACT_MATCH");
     expect(gradingStrategyOf("CODE")).toBe("TEST_CASES");
     expect(gradingStrategyOf("OPEN_ANSWER")).toBe("AI_REVIEW");
-    for (const type of WorkQuestionTypeSchema.options) expect(questionRecord(type).gradingStrategy).toBe(gradingStrategyOf(type));
+    for (const type of Object.keys(INPUTS) as TypeKey[]) expect(questionRecord(type).gradingStrategy).toBe(gradingStrategyOf(type));
   });
 
   it.each(Object.keys(INPUTS) as TypeKey[])("011/FR-015 %s: gabarito completo; sem ele, incompleto", (type) => {

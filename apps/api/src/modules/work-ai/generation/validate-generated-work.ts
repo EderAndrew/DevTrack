@@ -1,7 +1,7 @@
 import {
   type GeneratedWork,
   type GeneratedWorkQuestion,
-  WorkQuestionTypeSchema,
+  GeneratedWorkQuestionTypeSchema,
 } from "@repo/contracts";
 import { searchKey } from "../../../platform/text/search-key";
 import {
@@ -76,7 +76,7 @@ export function validateGeneratedWork(
   if (questions.length !== request.total)
     throw new ProposalRejected("COUNT_MISMATCH");
 
-  for (const type of WorkQuestionTypeSchema.options) {
+  for (const type of GeneratedWorkQuestionTypeSchema.options) {
     if (
       questions.filter((question) => question.type === type).length !==
       request.counts[type]

@@ -3,8 +3,11 @@ import type { Answer, WorkQuestionType } from "@repo/contracts";
 /** `activity_attempt.progress_saved` at most once per 15 minutes per attempt (research P19). */
 export const PROGRESS_AUDIT_INTERVAL_MS = 15 * 60 * 1000;
 
-/** The kind of answer each question type takes (FR-020; the CHECK of `activity_answers`). */
-const KIND_OF: Record<WorkQuestionType, Answer["kind"]> = { OPEN_ANSWER: "TEXT", MULTIPLE_CHOICE: "ALTERNATIVE", CODE: "CODE" };
+/**
+ * The kind of answer each question type takes (FR-020; the CHECK of `activity_answers`). A 033 rubric criterion takes
+ * none: a homework is delivered as a repository, never answered in the platform.
+ */
+const KIND_OF: Record<WorkQuestionType, Answer["kind"] | null> = { OPEN_ANSWER: "TEXT", MULTIPLE_CHOICE: "ALTERNATIVE", CODE: "CODE", CRITERION: null };
 
 /** What the answer rules read of a snapshot question. */
 export interface AnswerableQuestion {
@@ -15,7 +18,8 @@ export interface AnswerableQuestion {
 
 /** An answer of the question's kind and, for multiple choice, blank or one of its own alternatives. */
 export function answerFits(question: AnswerableQuestion, answer: Answer): boolean {
-  if (KIND_OF[question.type] !== answer.kind) return false;
+  const kind = KIND_OF[question.type];
+  if (kind === null || kind !== answer.kind) return false;
   return answer.kind !== "ALTERNATIVE" || answer.alternativeId === null || question.alternativeIds.includes(answer.alternativeId);
 }
 

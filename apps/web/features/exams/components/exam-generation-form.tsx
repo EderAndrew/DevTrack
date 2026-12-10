@@ -1,6 +1,6 @@
 "use client";
 
-import { EXAM_GENERATION_TOPICS_MAX, EXAM_MAX_QUESTIONS, EXAM_TRICK_QUESTIONS_MAX, WorkDifficultySchema, type WorkQuestionType, WorkQuestionTypeSchema } from "@repo/contracts";
+import { EXAM_GENERATION_TOPICS_MAX, EXAM_MAX_QUESTIONS, EXAM_TRICK_QUESTIONS_MAX, WorkDifficultySchema, type GeneratedWorkQuestionType, GeneratedWorkQuestionTypeSchema } from "@repo/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,7 +27,7 @@ import {
 } from "../schemas/exam-generation-form";
 import { InputField, SelectField } from "./form-fields";
 
-const countId = (type: WorkQuestionType) => `gerar-prova-quantidade-${type}`;
+const countId = (type: GeneratedWorkQuestionType) => `gerar-prova-quantidade-${type}`;
 const topicId = (itemId: string) => `gerar-prova-topico-${itemId}`;
 
 const IDS: Record<ExamGenerationField, string> & { revisionId: string } = {
@@ -240,7 +240,7 @@ export function ExamGenerationForm() {
       <fieldset className="m-0 mb-4 border-0 p-0" aria-describedby={[`${IDS.counts}-total`, errorFor("counts") ? fieldErrorId(IDS.counts) : null].filter(Boolean).join(" ")}>
         <legend className="mb-2 text-label text-foreground">Questões por tipo</legend>
         <div className="grid gap-x-4 md:grid-cols-3">
-          {WorkQuestionTypeSchema.options.map((type) => {
+          {GeneratedWorkQuestionTypeSchema.options.map((type) => {
             const disabled = type === "CODE" && noCode;
             return (
               <InputField

@@ -24,6 +24,15 @@ export const REDACT_PATHS = [
   "*.openrouter",
   // 028 research HI6: the student's search; its copy in `req.url` is rewritten by `serializeRequest`.
   "req.query.q",
+  // 033 research RV14: the student's repository address (body and any object carrying it), the GitHub token and the
+  // `Authorization` header of an outgoing request, should one ever be logged.
+  "req.body.repositoryUrl",
+  "*.repositoryUrl",
+  "*.githubToken",
+  "*.authorization",
+  "*.Authorization",
+  "*.headers.authorization",
+  "*.headers.Authorization",
 ];
 
 const SEARCH_PARAM = /(^|&)q=[^&#]*/g;

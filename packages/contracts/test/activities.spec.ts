@@ -52,7 +52,7 @@ import {
 describe("012 enums das atividades da turma e do portal do aluno", () => {
   it("têm exatamente os valores do data-model", () => {
     // 018 adds EXAM.
-    expect(ActivityTypeSchema.options).toEqual(["EXERCISE", "ASSIGNMENT", "EXAM"]);
+    expect(ActivityTypeSchema.options).toEqual(["EXERCISE", "ASSIGNMENT", "EXAM", "HOMEWORK"]);
     // 015 adds CONTROLLED (works only, 015/FR-001).
     expect(ExecutionModeSchema.options).toEqual(["NORMAL", "CONTROLLED"]);
     expect(ActivityStatusSchema.options).toEqual(["ACTIVE", "CLOSED", "CANCELLED"]);

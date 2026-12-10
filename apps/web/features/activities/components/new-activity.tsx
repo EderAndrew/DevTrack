@@ -167,7 +167,7 @@ function SourceStep({
     if (type === "EXAM" && !exam) return setError("Escolha uma prova.");
     if (type === "EXERCISE" && selected.length === 0) return setError("Escolha de 1 a 10 exercícios.");
     const source: ActivitySource =
-      type === "ASSIGNMENT"
+      type === "ASSIGNMENT" || type === "HOMEWORK"
         ? { type, workId }
         : type === "EXAM"
           ? { type, examId }
@@ -191,7 +191,8 @@ function SourceStep({
   return (
     <div className="flex flex-col gap-4">
       <RadioGroup legend="Tipo de atividade">
-        {ActivityTypeSchema.options.map((option) => (
+        {/* 033: "Trabalho para casa" joins this choice with its form (US1, T023). */}
+          {ActivityTypeSchema.options.filter((option) => option !== "HOMEWORK").map((option) => (
           <div key={option} className="flex items-center gap-2">
             <Radio
               id={`tipo-${option}`}

@@ -8,7 +8,7 @@ import {
   gradeToCents,
   type WorkDifficulty,
   WorkDifficultySchema,
-  type WorkQuestionType,
+  type GeneratedWorkQuestionType,
 } from "@repo/contracts";
 import { z } from "zod";
 import { BELOW_MINIMUM_MESSAGE, DIFFICULTY_MESSAGE, GRADE_FORMAT_MESSAGE, gradeInput } from "./exam-form";
@@ -22,7 +22,7 @@ export interface ExamGenerationFormValues {
   difficulty: WorkDifficulty | "";
   totalGrade: string;
   /** Questions per type, as typed. */
-  counts: Record<WorkQuestionType, string>;
+  counts: Record<GeneratedWorkQuestionType, string>;
   trickCount: string;
 }
 

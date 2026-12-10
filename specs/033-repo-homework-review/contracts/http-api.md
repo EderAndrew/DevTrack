@@ -22,9 +22,12 @@ in `endpoints.ts`. Unsafe methods need `Origin` + `Content-Type: application/jso
 ### `POST /classes/:classId/activities` — new variant `HOMEWORK`
 
 ```jsonc
-{ "type": "HOMEWORK", "workId": "uuid", "title": "…", "instructions": "…|null",
+{ "source": { "type": "HOMEWORK", "workId": "uuid" }, "title": "…", "instructions": "…|null",
   "publishAt": "ISO|null", "deadline": "ISO", "idempotencyKey": "uuid", "acknowledgeOutOfScope": false }
 ```
+
+Like the other three bodies, the variant is chosen by `source.type` (`CreateHomeworkActivityRequestSchema`, a member
+of `CreateActivityRequestSchema`); the scope check (`POST …/scope-check`) takes the same `source`.
 
 - Strict: `executionMode`, `aiHelpAllowance`, `codeExecution`, `groupSize`, `latePolicy`, `durationMinutes`,
   `inactivityLimitSeconds`, `releaseMode` → `400`.
@@ -37,7 +40,10 @@ in `endpoints.ts`. Unsafe methods need `Origin` + `Content-Type: application/jso
 ### Teacher shapes
 
 - `TeacherActivitySummary`/detail: `type` may be `HOMEWORK`; detail gains `homework: { statement, criteria: [{ id,
-  position, name, description, value }] } | null` and `deliveredCount`.
+  position, name, description, value }] }` and the summary `deliveredCount`. Both are present only on a HOMEWORK and
+  absent on the other types, so their shapes read exactly as before (SC-008, the 023 `groupSize` pattern); the same
+  holds for every HOMEWORK field below (`delivery`, `review`, `repositoryDelivery`, `previousDeliveries`,
+  `homeworkStatement`, `homeworkResult`).
 - Roster/attempt list (`GET …/attempts` existing list of the activity): HOMEWORK rows carry `delivery: { revision,
   deliveredAt, committedAt } | null` and `review: { status: "QUEUED" | "RUNNING" | "DONE" | "UNAVAILABLE" | "FAILED",
   analysesLeft } | null` (latest request).
@@ -78,9 +84,11 @@ revision }`. Rate limit: 10 deliveries per student per minute (`429`, audited `r
 ### Student activity shape (`GET /me/activities/:id`, changed)
 
 HOMEWORK: `{ type: "HOMEWORK", title, instructions, homeworkStatement, publishAt, deadline, status, delivery:
-RepositoryDelivery | null, result }`. Before the release: no criterion, no rubric, no points, no grade, no analysis
-field of any kind (allowlist in `views/student-view.ts`). After the release (`notas.proprias.visualizar`): `result: {
-grade, totalGrade, criteria: [{ name, points, value, feedback }], generalFeedback }`.
+RepositoryDelivery | null, homeworkResult }`, with `questions: []` and `result: null` (the 012 `result` keeps its
+per-question shape for the other types). Before the release: no criterion, no rubric, no points, no grade, no analysis
+field of any kind (allowlist in `views/student-view.ts`). After the release (`notas.proprias.visualizar`):
+`homeworkResult: { grade, totalGrade, criteria: [{ name, points, value, feedback }], generalFeedback }`
+(`StudentHomeworkResultSchema`).
 
 ## Analyses (`repo-review`, new)
 

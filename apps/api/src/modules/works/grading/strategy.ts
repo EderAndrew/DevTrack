@@ -75,7 +75,14 @@ export interface AiReviewQuestion {
   rubric: string | null;
 }
 
-export type GradableQuestion = ExactMatchQuestion | TestCasesQuestion | AiReviewQuestion;
+/** A homework's rubric criterion (033): only its value; the teacher grades it against the repository. */
+export interface RubricQuestion {
+  strategy: "RUBRIC";
+  id: string;
+  valueCents: GradeCents;
+}
+
+export type GradableQuestion = ExactMatchQuestion | TestCasesQuestion | AiReviewQuestion | RubricQuestion;
 export type GradableQuestionOf<S extends WorkGradingStrategy> = Extract<GradableQuestion, { strategy: S }>;
 
 /** One strategy (FR-036): a new one is a new registry entry, never a branch on the question type. */

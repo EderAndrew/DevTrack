@@ -1,6 +1,7 @@
 import type { Answer, QuestionGrading, WorkGradingStrategy } from "@repo/contracts";
 import { aiReview } from "./ai-review";
 import { exactMatch } from "./exact-match";
+import { rubric } from "./rubric";
 import type { GradableQuestion, GradingPorts, GradingStrategy } from "./strategy";
 import { testCases } from "./test-cases";
 
@@ -9,6 +10,7 @@ export const GRADING_STRATEGIES: { readonly [S in WorkGradingStrategy]: GradingS
   EXACT_MATCH: exactMatch,
   TEST_CASES: testCases,
   AI_REVIEW: aiReview,
+  RUBRIC: rubric,
 };
 
 /** Grades one answer with the strategy stored on the question; nothing here looks at its kind. */

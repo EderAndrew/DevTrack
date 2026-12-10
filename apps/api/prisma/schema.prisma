@@ -448,6 +448,9 @@ model User {
   // 025: the discreet warnings the teacher sent from the app.
   examNudgesSent ExamNudge[] @relation("ExamNudgeSentBy")
 
+  // 033: the analyses the teacher asked for.
+  repoReviewRequests RepoReviewRequest[] @relation("RepoReviewRequestTeacher")
+
   @@map("users")
 }
 
@@ -1529,6 +1532,7 @@ model AiExecution {
   workGenerationRequest   WorkGenerationRequest?
   examGenerationRequest   ExamGenerationRequest?
   workHelpRequest         WorkHelpRequest?
+  repoReviewRequest       RepoReviewRequest?
 
   @@unique([requestedByUserId, idempotencyKey])
   @@index([workspaceId, createdAt(sort: Desc), id])
@@ -1943,15 +1947,19 @@ enum WorkQuestionType {
   OPEN_ANSWER
   MULTIPLE_CHOICE
   CODE
+  /// 033 (RV2): a rubric criterion of a homework (REPOSITORY work); never in an exam (CHECK).
+  CRITERION
 
   @@map("work_question_type")
 }
 
-/// Fixed by the question type (CHECK): MULTIPLE_CHOICE ↔ EXACT_MATCH, CODE ↔ TEST_CASES, OPEN_ANSWER ↔ AI_REVIEW (research W7).
+/// Fixed by the question type (CHECK): MULTIPLE_CHOICE ↔ EXACT_MATCH, CODE ↔ TEST_CASES, OPEN_ANSWER ↔ AI_REVIEW (research W7),
+/// CRITERION ↔ RUBRIC (033: always the teacher's decision).
 enum WorkGradingStrategy {
   EXACT_MATCH
   TEST_CASES
   AI_REVIEW
+  RUBRIC
 
   @@map("work_grading_strategy")
 }
@@ -1980,6 +1988,14 @@ enum WorkStatus {
   @@map("work_status")
 }
 
+/// 033 (RV2): what a work asks for — questions answered in the platform, or a GitHub repository (a homework).
+enum WorkDeliveryKind {
+  QUESTIONS
+  REPOSITORY
+
+  @@map("work_delivery_kind")
+}
+
 enum WorkTestCaseVisibility {
   PUBLIC
   PRIVATE
@@ -1988,38 +2004,42 @@ enum WorkTestCaseVisibility {
 }
 
 model Work {
-  id                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// The owner; every query filters by it.
-  teacherId           String          @map("teacher_id") @db.Uuid
-  subjectId           String          @map("subject_id") @db.Uuid
+  teacherId           String           @map("teacher_id") @db.Uuid
+  subjectId           String           @map("subject_id") @db.Uuid
   /// The confirmed revision of the work's topics; NULL iff it has no topic; required when AI_GENERATED (CHECK).
-  syllabusRevisionId  String?         @map("syllabus_revision_id") @db.Uuid
+  syllabusRevisionId  String?          @map("syllabus_revision_id") @db.Uuid
   title               String
   /// `searchKey(title)`, written by the application (research W19).
-  titleSearchKey      String          @map("title_search_key")
+  titleSearchKey      String           @map("title_search_key")
   description         String?
   /// Required when AI_GENERATED (CHECK).
   difficulty          WorkDifficulty?
   /// 0.01–100.00 and ≥ 0.01 per question (CHECK); the questions' values add up to it (deferred trigger).
-  totalGrade          Decimal         @map("total_grade") @db.Decimal(5, 2)
+  totalGrade          Decimal          @map("total_grade") @db.Decimal(5, 2)
   /// 1–10, equal to the number of questions (deferred trigger).
-  questionCount       Int             @map("question_count")
+  questionCount       Int              @map("question_count")
   /// Never changes (trigger).
   origin              WorkOrigin
-  status              WorkStatus      @default(DRAFT)
+  /// 033: never changes (trigger); REPOSITORY ⇔ only CRITERION questions (deferred trigger), never AI_GENERATED (CHECK).
+  deliveryKind        WorkDeliveryKind @default(QUESTIONS) @map("delivery_kind")
+  /// 033: the homework's statement, set iff REPOSITORY (CHECK), 1–20 000 characters.
+  statement           String?
+  status              WorkStatus       @default(DRAFT)
   /// Set iff ARCHIVED (CHECK); the restore target.
-  archivedFromStatus  WorkStatus?     @map("archived_from_status")
+  archivedFromStatus  WorkStatus?      @map("archived_from_status")
   /// Set iff AI_GENERATED (CHECK).
-  generationRequestId String?         @unique @map("generation_request_id") @db.Uuid
-  humanReviewed       Boolean         @default(false) @map("human_reviewed")
-  humanEdited         Boolean         @default(false) @map("human_edited")
+  generationRequestId String?          @unique @map("generation_request_id") @db.Uuid
+  humanReviewed       Boolean          @default(false) @map("human_reviewed")
+  humanEdited         Boolean          @default(false) @map("human_edited")
   /// Set together (CHECK).
-  reviewedById        String?         @map("reviewed_by_id") @db.Uuid
-  reviewedAt          DateTime?       @map("reviewed_at") @db.Timestamptz(6)
+  reviewedById        String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt          DateTime?        @map("reviewed_at") @db.Timestamptz(6)
   /// Optimistic concurrency of the whole aggregate (research W16).
-  version             Int             @default(1)
-  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version             Int              @default(1)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   teacher           User                   @relation("WorkTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
   subject           Subject                @relation(fields: [subjectId], references: [id], onDelete: Restrict)
@@ -2217,6 +2237,9 @@ enum ClassActivityType {
   EXERCISE
   ASSIGNMENT
   EXAM
+  /// 033 (RV1): a work delivered as a GitHub repository, graded by rubric criterion; NORMAL, no help, ALL_ENROLLED,
+  /// no code runs, group or late policy (CHECK); every question a CRITERION (deferred trigger).
+  HOMEWORK
 
   @@map("class_activity_type")
 }
@@ -2256,6 +2279,8 @@ enum ActivityQuestionType {
   OPEN_ANSWER
   MULTIPLE_CHOICE
   CODE
+  /// 033: the snapshot of a rubric criterion (HOMEWORK only); never answered (CHECK on activity_answers).
+  CRITERION
 
   @@map("activity_question_type")
 }
@@ -2295,6 +2320,8 @@ model ClassActivity {
   /// 023: NULL = individual; 2–5 = a group counting the leader, only for a PRESENT_ONLY ASSIGNMENT (CHECK);
   /// changes only before the first attempt (trigger, U2).
   groupSize              Int?                  @map("group_size") @db.SmallInt
+  /// 033: the homework's statement, copied from the work; set iff HOMEWORK (CHECK), immutable (trigger).
+  homeworkStatement      String?               @map("homework_statement")
   status                 ClassActivityStatus   @default(ACTIVE)
   /// 1–200 characters (CHECK).
   title                  String
@@ -2555,11 +2582,14 @@ model ActivitySubmission {
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  attempt     ActivityAttempt           @relation(fields: [attemptId, activityId, studentUserId], references: [id, activityId, studentUserId], onDelete: Restrict)
-  submittedBy AttemptParticipant?       @relation(fields: [attemptId, activityId, submittedByUserId], references: [attemptId, activityId, studentUserId], onDelete: Restrict)
-  acceptedBy  User?                     @relation("ActivitySubmissionAcceptedBy", fields: [acceptedById], references: [id], onDelete: Restrict)
-  cancelledBy User?                     @relation("ActivitySubmissionCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
-  gradings    ActivityQuestionGrading[]
+  attempt              ActivityAttempt           @relation(fields: [attemptId, activityId, studentUserId], references: [id, activityId, studentUserId], onDelete: Restrict)
+  submittedBy          AttemptParticipant?       @relation(fields: [attemptId, activityId, submittedByUserId], references: [attemptId, activityId, studentUserId], onDelete: Restrict)
+  acceptedBy           User?                     @relation("ActivitySubmissionAcceptedBy", fields: [acceptedById], references: [id], onDelete: Restrict)
+  cancelledBy          User?                     @relation("ActivitySubmissionCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  gradings             ActivityQuestionGrading[]
+  /// 033: the homework's deliveries (append-only) and their analyses.
+  repositoryDeliveries RepositoryDelivery[]
+  repoReviewRequests   RepoReviewRequest[]
 
   /// Target of the gradings' composite FK.
   @@unique([id, activityId])
@@ -3572,4 +3602,84 @@ model ExamNudge {
 
   @@index([attemptId, sentAt], map: "exam_nudges_attempt_sent")
   @@map("exam_nudges")
+}
+
+// ── 033: homework delivered as a GitHub repository, analysed by AI (specs/033-repo-homework-review/data-model.md) ──
+
+/// An analysis by the `repo-reviewer` agent (research RV6, RV8): REQUESTED → DONE | UNAVAILABLE | FAILED (trigger).
+enum RepoReviewStatus {
+  REQUESTED
+  DONE
+  UNAVAILABLE
+  FAILED
+
+  @@map("repo_review_status")
+}
+
+/// What the student delivered (research RV3): the first delivery creates the SUBMITTED attempt and its submission;
+/// each redelivery adds the next revision. Append-only (trigger); the current one is the highest revision (derived).
+model RepositoryDelivery {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  submissionId  String   @map("submission_id") @db.Uuid
+  activityId    String   @map("activity_id") @db.Uuid
+  /// The submission's student (trigger).
+  studentUserId String   @map("student_user_id") @db.Uuid
+  /// 1, 2, … without gaps (trigger).
+  revision      Int
+  /// Normalized `https://github.com/<owner>/<repo>` with GitHub's casing (CHECK on the pattern).
+  repositoryUrl String   @map("repository_url")
+  defaultBranch String   @map("default_branch")
+  /// The commit frozen at the delivery (CHECK: 40 hex digits).
+  commitSha     String   @map("commit_sha") @db.Char(40)
+  /// The commit's date as GitHub reports it.
+  committedAt   DateTime @map("committed_at") @db.Timestamptz(6)
+  /// Server clock.
+  deliveredAt   DateTime @map("delivered_at") @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  submission ActivitySubmission  @relation(fields: [submissionId, activityId], references: [id, activityId], onDelete: Restrict, map: "repository_deliveries_submission_fkey")
+  reviews    RepoReviewRequest[]
+
+  @@unique([submissionId, revision])
+  /// Target of the analyses' composite FK.
+  @@unique([id, submissionId])
+  @@index([activityId, studentUserId])
+  @@map("repository_deliveries")
+}
+
+/// One analysis of a delivery (research RV6): the AI execution's resource. `facts` are written once by the snapshot
+/// service (RV8), `result` with DONE (RV10). At most one REQUESTED per submission (partial UNIQUE) and 3 results
+/// (DONE + UNAVAILABLE, trigger); never deleted.
+model RepoReviewRequest {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activityId         String           @map("activity_id") @db.Uuid
+  submissionId       String           @map("submission_id") @db.Uuid
+  /// The current delivery when requested.
+  deliveryId         String           @map("delivery_id") @db.Uuid
+  /// Who asked; the execution's workspace.
+  teacherUserId      String           @map("teacher_user_id") @db.Uuid
+  status             RepoReviewStatus @default(REQUESTED)
+  /// `ON DELETE SET NULL`: the `ai-records` purge keeps the analysis (U1).
+  aiExecutionId      String?          @unique @map("ai_execution_id") @db.Uuid
+  requestedAt        DateTime         @map("requested_at") @db.Timestamptz(6)
+  /// Set iff not REQUESTED (CHECK).
+  resolvedAt         DateTime?        @map("resolved_at") @db.Timestamptz(6)
+  /// Set iff UNAVAILABLE or FAILED (CHECK): `REPO_NOT_FOUND`, `COMMIT_NOT_FOUND`, `ACTIVITY_CANCELLED`, `AI_*`.
+  reasonCode         String?          @map("reason_code")
+  facts              Json?
+  /// Set iff DONE (CHECK).
+  result             Json?
+  /// Σ suggested hundredths; set iff DONE (CHECK).
+  suggestedCents     Int?             @map("suggested_cents")
+  suggestionComplete Boolean?         @map("suggestion_complete")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  submission  ActivitySubmission @relation(fields: [submissionId, activityId], references: [id, activityId], onDelete: Restrict, map: "repo_review_requests_submission_fkey")
+  delivery    RepositoryDelivery @relation(fields: [deliveryId, submissionId], references: [id, submissionId], onDelete: Restrict, map: "repo_review_requests_delivery_fkey")
+  teacher     User               @relation("RepoReviewRequestTeacher", fields: [teacherUserId], references: [id], onDelete: Restrict)
+  aiExecution AiExecution?       @relation(fields: [aiExecutionId], references: [id], onDelete: SetNull)
+
+  @@index([activityId, requestedAt(sort: Desc)])
+  @@index([submissionId, requestedAt(sort: Desc)])
+  @@map("repo_review_requests")
 }

@@ -32,6 +32,8 @@ export const PendingReasonSchema = z.enum([
   "AI_REVIEW_OUT_OF_RANGE",
   /** No reviewer exists yet (012 has no AI): the teacher grades, as with no Code Runner. */
   "AI_REVIEW_UNAVAILABLE",
+  /** 033: a rubric criterion of a homework is always graded by the teacher (strategy RUBRIC). */
+  "RUBRIC_CRITERION",
 ]);
 export type PendingReason = z.infer<typeof PendingReasonSchema>;
 

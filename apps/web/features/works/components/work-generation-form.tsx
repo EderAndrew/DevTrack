@@ -7,8 +7,8 @@ import {
   WORK_TOPICS_MAX,
   WORK_TRICK_QUESTIONS_MAX,
   WorkDifficultySchema,
-  type WorkQuestionType,
-  WorkQuestionTypeSchema,
+  type GeneratedWorkQuestionType,
+  GeneratedWorkQuestionTypeSchema,
 } from "@repo/contracts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -55,8 +55,8 @@ import {
 } from "../schemas/work-generation-form";
 import { InputField, SelectField, TextareaField } from "./form-fields";
 
-const typeId = (type: WorkQuestionType) => `gerar-trabalho-tipo-${type}`;
-const countId = (type: WorkQuestionType) => `gerar-trabalho-quantidade-${type}`;
+const typeId = (type: GeneratedWorkQuestionType) => `gerar-trabalho-tipo-${type}`;
+const countId = (type: GeneratedWorkQuestionType) => `gerar-trabalho-quantidade-${type}`;
 const topicId = (itemId: string) => `gerar-trabalho-topico-${itemId}`;
 
 const IDS: Record<GenerationField, string> & { revisionId: string } = {
@@ -384,7 +384,7 @@ export function WorkGenerationForm() {
       >
         <legend className="mb-2 text-label text-foreground">Tipos</legend>
         <div className="flex flex-col gap-2">
-          {WorkQuestionTypeSchema.options.map((type) => {
+          {GeneratedWorkQuestionTypeSchema.options.map((type) => {
             const disabled =
               type === "CODE" && revision.data !== undefined && !language;
             return (
@@ -446,14 +446,14 @@ export function WorkGenerationForm() {
         <p className="mt-0 mb-4" aria-live="polite">
           {types.length === 0
             ? "Escolha os tipos para ver a distribuição."
-            : `Serão geradas: ${WorkQuestionTypeSchema.options
+            : `Serão geradas: ${GeneratedWorkQuestionTypeSchema.options
                 .filter((type) => types.includes(type))
                 .map((type) => `${WORK_QUESTION_TYPE_LABELS[type]} ${counts[type]}`)
                 .join(" · ")}.`}
         </p>
       ) : (
         <div className="mb-4 grid gap-x-4 md:grid-cols-3">
-          {WorkQuestionTypeSchema.options
+          {GeneratedWorkQuestionTypeSchema.options
             .filter((type) => types.includes(type))
             .map((type) => (
               <FormField

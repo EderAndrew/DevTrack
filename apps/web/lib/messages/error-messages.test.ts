@@ -210,18 +210,33 @@ const PHASE_027_TEXTS = {
   CLASS_CALENDAR_NOT_ENDED: "A disciplina só pode ser encerrada ou arquivada depois do último dia do calendário.",
 };
 
-const ALL_TEXTS = { ...PHASE_001_TEXTS, ...PHASE_003_TEXTS, ...PHASE_004_TEXTS, ...PHASE_006_TEXTS, ...PHASE_007_TEXTS, ...PHASE_009_TEXTS, ...PHASE_010_TEXTS, ...PHASE_011_TEXTS, ...PHASE_012_TEXTS, ...PHASE_013_TEXTS, ...PHASE_015_TEXTS, ...PHASE_016_TEXTS, ...PHASE_018_TEXTS, ...PHASE_019_TEXTS, ...PHASE_021_TEXTS, ...PHASE_023_TEXTS, ...PHASE_025_TEXTS, ...PHASE_027_TEXTS };
+// Codes added by 033, with the texts of specs/033-repo-homework-review/contracts/http-api.md (T012).
+const PHASE_033_TEXTS = {
+  REPOSITORY_URL_INVALID: "Informe o endereço no formato https://github.com/usuario/repositorio.",
+  REPOSITORY_NOT_FOUND: "Repositório não encontrado ou não público. Confira o endereço e a visibilidade.",
+  REPOSITORY_EMPTY: "O repositório ainda não tem nenhum commit.",
+  REPOSITORY_CHECK_UNAVAILABLE: "Não foi possível consultar o GitHub agora. Tente novamente em instantes.",
+  REPOSITORY_DELIVERY_UNAVAILABLE: "A entrega por repositório está indisponível no momento.",
+  HOMEWORK_PERIOD_OPEN: "O período de entrega ainda não terminou.",
+  RESULT_ALREADY_RELEASED: "O resultado desta atividade já foi liberado.",
+  REPO_REVIEW_LIMIT_REACHED: "Esta entrega já teve 3 análises.",
+  WORK_NOT_HOMEWORK: "Escolha um trabalho do tipo Trabalho para casa.",
+  WORK_IS_HOMEWORK: "Este é um Trabalho para casa: aplique-o como Trabalho para casa.",
+  WORK_DELIVERY_KIND_FIXED: "O tipo do trabalho não pode ser alterado.",
+};
+
+const ALL_TEXTS = { ...PHASE_001_TEXTS, ...PHASE_003_TEXTS, ...PHASE_004_TEXTS, ...PHASE_006_TEXTS, ...PHASE_007_TEXTS, ...PHASE_009_TEXTS, ...PHASE_010_TEXTS, ...PHASE_011_TEXTS, ...PHASE_012_TEXTS, ...PHASE_013_TEXTS, ...PHASE_015_TEXTS, ...PHASE_016_TEXTS, ...PHASE_018_TEXTS, ...PHASE_019_TEXTS, ...PHASE_021_TEXTS, ...PHASE_023_TEXTS, ...PHASE_025_TEXTS, ...PHASE_027_TEXTS, ...PHASE_033_TEXTS };
 
 const apiError = (code: string, retryAfterSeconds: number | null = null) =>
   new ApiError(400, code, "texto enviado pela API", retryAfterSeconds);
 
 describe("002/US2-3 catálogo de mensagens de erro do web (002/SC-004)", () => {
-  it("007/FR-040 cobre os 138 códigos do contrato que chegam ao web e os 2 códigos do web, com os textos da Fase 001, da 003, da 004, da 006, da 007, da 009, da 010, da 011, da 012, da 013, da 015, da 016, da 018, da 019, da 021, da 023, da 025, da 027 e da 032", () => {
+  it("007/FR-040 cobre os 149 códigos do contrato que chegam ao web e os 2 códigos do web, com os textos da Fase 001, da 003, da 004, da 006, da 007, da 009, da 010, da 011, da 012, da 013, da 015, da 016, da 018, da 019, da 021, da 023, da 025, da 027, da 032 e da 033", () => {
     expect(ERROR_MESSAGES).toEqual(ALL_TEXTS);
     const notForWeb: string[] = ["NOTICE_REJECTED", "NOTICE_TOO_LARGE", "MOBILE_NOT_ALLOWED", "MOBILE_ROUTE_NOT_ALLOWED", "MOBILE_SESSION_REQUIRED", "EXAM_NUDGE_NOT_ALLOWED"];
     const webCodes = ErrorCodeSchema.options.filter((code) => !notForWeb.includes(code));
     expect(Object.keys(ERROR_MESSAGES)).toEqual(expect.arrayContaining(webCodes));
-    expect(Object.keys(ERROR_MESSAGES)).toHaveLength(140);
+    expect(Object.keys(ERROR_MESSAGES)).toHaveLength(151);
   });
 
   it.each(["NOTICE_REJECTED", "NOTICE_TOO_LARGE"])("017 %s só chega ao provedor de e-mail: o web não tem texto para ele", (code) => {

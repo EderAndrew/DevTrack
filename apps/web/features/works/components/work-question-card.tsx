@@ -1,13 +1,13 @@
 "use client";
 
 import {
+  AnsweredQuestionTypeSchema,
   type CodeHighlight,
   TestCaseVisibilitySchema,
   WORK_ALTERNATIVES_MAX,
   WORK_ALTERNATIVES_MIN,
   WORK_QUESTION_TOPICS_MAX,
   WORK_TEST_CASES_MAX,
-  WorkQuestionTypeSchema,
   type WorkTopicView,
 } from "@repo/contracts";
 import { AlertTriangle, ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -167,7 +167,7 @@ export function WorkQuestionCard({
             error={errorFor(id("type"))}
             {...register(`questions.${index}.type`)}
           >
-            {WorkQuestionTypeSchema.options.map((option) => (
+            {AnsweredQuestionTypeSchema.options.map((option) => (
               <option key={option} value={option}>
                 {WORK_QUESTION_TYPE_LABELS[option]}
               </option>

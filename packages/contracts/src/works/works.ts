@@ -3,6 +3,7 @@ import { CodeHighlightSchema } from "../common/code-highlight.js";
 import { IsoDateSchema, IsoDateTimeSchema, UuidSchema } from "../common/primitives.js";
 import { TestCaseVisibilitySchema } from "../common/test-cases.js";
 import {
+  WorkDeliveryKindSchema,
   WorkDifficultySchema,
   WorkGradingStrategySchema,
   WorkOriginSchema,
@@ -116,12 +117,37 @@ export function workQuestionVariants<Extra extends z.core.$ZodLooseShape>(extra:
   return z.discriminatedUnion("type", [openAnswer, multipleChoice, code]);
 }
 
-/** One question of a new work, discriminated by `type` (011/FR-003–FR-006). */
-export const WorkQuestionInputSchema = workQuestionVariants({ topicItemIds: QuestionTopicIdsSchema });
+export const WORK_CRITERION_NAME_MAX = 120;
+export const WORK_CRITERION_RUBRIC_MAX = 2000;
+export const HOMEWORK_STATEMENT_MAX = 20_000;
+
+/**
+ * A rubric criterion of a homework (033 research RV2): its name in `statement`, what is expected in `rubric` and its
+ * own points in `value` (the work's total is their sum). Never an answer key, explanation, alternative or test case
+ * (strict → 400). Never part of an exam, so it stays out of `workQuestionVariants`.
+ */
+function criterionVariant<Extra extends z.core.$ZodLooseShape>(extra: Extra) {
+  return z.strictObject({
+    type: z.literal("CRITERION"),
+    statement: z.string().trim().min(1).max(WORK_CRITERION_NAME_MAX),
+    rubric: z.string().trim().max(WORK_CRITERION_RUBRIC_MAX).nullish(),
+    value: GradeStringSchema,
+    ...extra,
+  });
+}
+
+/** One question of a new work, discriminated by `type` (011/FR-003–FR-006; 033 adds the criterion). */
+export const WorkQuestionInputSchema = z.discriminatedUnion("type", [
+  workQuestionVariants({ topicItemIds: QuestionTopicIdsSchema }),
+  criterionVariant({ topicItemIds: QuestionTopicIdsSchema }),
+]);
 export type WorkQuestionInput = z.infer<typeof WorkQuestionInputSchema>;
 
 /** One question of an edit: `id` for an existing question of the work, none for a new one. */
-export const WorkQuestionEditSchema = workQuestionVariants({ topicItemIds: QuestionTopicIdsSchema, id: UuidSchema.optional() });
+export const WorkQuestionEditSchema = z.discriminatedUnion("type", [
+  workQuestionVariants({ topicItemIds: QuestionTopicIdsSchema, id: UuidSchema.optional() }),
+  criterionVariant({ topicItemIds: QuestionTopicIdsSchema, id: UuidSchema.optional() }),
+]);
 export type WorkQuestionEdit = z.infer<typeof WorkQuestionEditSchema>;
 
 /** The work's topics: 1–10 distinct items of one confirmed revision of its subject, or none. */
@@ -141,6 +167,10 @@ export type ManualWorkStatus = z.infer<typeof ManualWorkStatusSchema>;
 const WorkVersionSchema = z.int().min(1);
 
 const workHeader = {
+  /** 033: chosen on creation (default QUESTIONS); an update must send the stored one (`409 WORK_DELIVERY_KIND_FIXED`). */
+  deliveryKind: WorkDeliveryKindSchema.default("QUESTIONS"),
+  /** 033: the homework's statement, REPOSITORY only (required there, refused on QUESTIONS). */
+  statement: z.string().trim().min(1).max(HOMEWORK_STATEMENT_MAX).optional(),
   title: z.string().trim().min(1).max(WORK_TITLE_MAX),
   description: z.string().trim().max(WORK_DESCRIPTION_MAX).nullish(),
   difficulty: WorkDifficultySchema.nullish(),
@@ -149,13 +179,30 @@ const workHeader = {
 };
 
 interface WorkShape {
+  deliveryKind: "QUESTIONS" | "REPOSITORY";
+  statement?: string | undefined;
   totalGrade: string;
   topics: WorkTopicsInput;
-  questions: { topicItemIds?: string[] | undefined }[];
+  questions: { type: string; value?: string; topicItemIds?: string[] | undefined }[];
+}
+
+/** 033: a REPOSITORY work is a statement plus criteria whose values sum to the total; a QUESTIONS work has neither. */
+function refineDeliveryKind(value: WorkShape, ctx: z.RefinementCtx) {
+  const criteria = value.questions.filter((question) => question.type === "CRITERION");
+  if (value.deliveryKind === "QUESTIONS") {
+    if (value.statement !== undefined) ctx.addIssue({ code: "custom", path: ["statement"], message: "STATEMENT_NOT_ALLOWED" });
+    if (criteria.length > 0) ctx.addIssue({ code: "custom", path: ["questions"], message: "CRITERION_NOT_ALLOWED" });
+    return;
+  }
+  if (value.statement === undefined) ctx.addIssue({ code: "custom", path: ["statement"], message: "STATEMENT_REQUIRED" });
+  if (criteria.length !== value.questions.length) ctx.addIssue({ code: "custom", path: ["questions"], message: "ONLY_CRITERIA" });
+  const sum = criteria.reduce((total, criterion) => total + gradeToCents(criterion.value ?? "0"), 0);
+  if (sum !== gradeToCents(value.totalGrade)) ctx.addIssue({ code: "custom", path: ["totalGrade"], message: "CRITERIA_SUM_MISMATCH" });
 }
 
 /** The rules across the header and the questions: ≥ 0,01 per question, question topics ⊆ work topics. */
 function refineWork(value: WorkShape, ctx: z.RefinementCtx) {
+  refineDeliveryKind(value, ctx);
   if (gradeToCents(value.totalGrade) < value.questions.length) {
     ctx.addIssue({ code: "custom", path: ["totalGrade"], message: "BELOW_MINIMUM_PER_QUESTION" });
   }

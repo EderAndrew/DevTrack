@@ -23,6 +23,8 @@ export type SourceContent =
 export async function readSource(tx: Tx, teacherId: string, source: ActivitySource): Promise<SourceContent> {
   if (source.type === "ASSIGNMENT") return readWork(tx, teacherId, source.workId);
   if (source.type === "EXERCISE") return readExercises(tx, teacherId, source.exerciseIds);
+  // 033: the HOMEWORK snapshot (statement and criteria) arrives with US1 (T019); until then it is not offered.
+  if (source.type === "HOMEWORK") throw new AppException("REPOSITORY_DELIVERY_UNAVAILABLE");
   return readExam(tx, teacherId, source.examId);
 }
 

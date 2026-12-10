@@ -63,6 +63,8 @@ export function leakKeyOf(input: WorkHelpCaseInput): LeakCheckKey {
       return { type: "OPEN_ANSWER", statement: question.statement, expectedAnswer: question.expectedAnswer ?? null, explanation: question.explanation ?? null };
     case "CODE":
       return { type: "CODE", starterCode: question.starterCode ?? null, expectedSolution: question.expectedSolution ?? null };
+    case "CRITERION":
+      throw new Error("033: a rubric criterion has no work help case");
   }
 }
 

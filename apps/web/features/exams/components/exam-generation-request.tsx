@@ -1,6 +1,6 @@
 "use client";
 
-import { type ExamGenerationRequest, WorkQuestionTypeSchema } from "@repo/contracts";
+import { type ExamGenerationRequest, GeneratedWorkQuestionTypeSchema } from "@repo/contracts";
 import Link from "next/link";
 import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ const STATUS: Record<ExamGenerationRequest["status"], { label: string; variant: 
 };
 
 const distributionText = (request: ExamGenerationRequest) =>
-  WorkQuestionTypeSchema.options
+  GeneratedWorkQuestionTypeSchema.options
     .filter((type) => request.distribution[type] > 0)
     .map((type) => `${QUESTION_TYPE_LABELS[type]} ${request.distribution[type]}`)
     .join(" · ");

@@ -28,7 +28,8 @@ import { z } from "zod";
 import { fieldMessages } from "@/lib/forms/field-messages";
 
 // Labels of 012 contracts/web-ui.md (and 018's "Prova").
-export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = { ASSIGNMENT: "Trabalho", EXERCISE: "Exercício", EXAM: "Prova" };
+// 033: "Trabalho para casa" (HOMEWORK).
+export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = { ASSIGNMENT: "Trabalho", EXERCISE: "Exercício", EXAM: "Prova", HOMEWORK: "Trabalho para casa" };
 /**
  * 032 (research AP2): a new work has no late policy (the server stores `REJECT`, shown as nothing); a work applied
  * before 032 may keep `ACCEPT_MARKED`, the only one with this badge.
@@ -39,6 +40,7 @@ export const QUESTION_TYPE_LABELS: Record<WorkQuestionType, string> = {
   OPEN_ANSWER: "Pergunta e resposta",
   MULTIPLE_CHOICE: "Múltipla escolha",
   CODE: "Código",
+  CRITERION: "Critério",
 };
 /**
  * The level of an exercise or of an exam's question as the banks name it (010, 018); kept here, since
@@ -364,6 +366,8 @@ export function toCreateActivityRequest(values: ActivityFormValues, source: Acti
     publishAt: scheduled ? localToIso(joinLocal(values.startDate, values.startTime)) : null,
     deadline: localToIso(joinLocal(values.endDate, values.endTime)),
   };
+  // 033: a homework takes only the period (strict body: no mode, help, code, group or late policy).
+  if (source.type === "HOMEWORK") return { ...common, ...period, source };
   if (source.type === "EXAM") {
     return {
       ...common,

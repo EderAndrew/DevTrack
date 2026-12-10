@@ -26,6 +26,7 @@ export const WORK_QUESTION_TYPE_LABELS: Record<WorkQuestionType, string> = {
   OPEN_ANSWER: "Pergunta e resposta",
   MULTIPLE_CHOICE: "Múltipla escolha",
   CODE: "Código",
+  CRITERION: "Critério",
 };
 export const WORK_DIFFICULTY_LABELS: Record<WorkDifficulty, string> = {
   BASIC: "Básico",

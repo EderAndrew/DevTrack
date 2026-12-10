@@ -92,5 +92,8 @@ async function answerKeyOf(tx: Tx, questionId: string): Promise<LeakCheckKey> {
       return { type, statement: question.statement, expectedAnswer: question.expectedAnswer, explanation: question.explanation };
     case "CODE":
       return { type, starterCode: question.starterCode, expectedSolution: question.expectedSolution };
+    case "CRITERION":
+      // 033: a homework is never answered in the platform, so no help request reaches a rubric criterion.
+      throw new Error("A rubric criterion has no work help");
   }
 }

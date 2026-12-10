@@ -215,6 +215,26 @@ export const ErrorCatalog = {
   CLASS_CALENDAR_NOT_ENDED: { status: 409, message: "A disciplina só pode ser encerrada ou arquivada depois do último dia do calendário." },
   // 027/FR-034: the e-mail is not of an active, verified student account; the way is the invitation.
   STUDENT_NOT_ELIGIBLE: { status: 422, message: "Este e-mail não pode ser incluído direto. Envie um convite." },
+  // 033/FR-007: the address is not `https://github.com/<dono>/<repositório>`; checked before any GitHub call.
+  REPOSITORY_URL_INVALID: { status: 400, message: "Informe o endereço no formato https://github.com/usuario/repositorio." },
+  // 033/FR-008: missing and private answer the same, so the check never tells them apart.
+  REPOSITORY_NOT_FOUND: { status: 422, message: "Repositório não encontrado ou não público. Confira o endereço e a visibilidade." },
+  REPOSITORY_EMPTY: { status: 422, message: "O repositório ainda não tem nenhum commit." },
+  // 033/FR-008: GitHub failed, timed out or limited the check; nothing was written.
+  REPOSITORY_CHECK_UNAVAILABLE: { status: 503, message: "Não foi possível consultar o GitHub agora. Tente novamente em instantes." },
+  // 033/FR-029: the kill switch is off or the GitHub credential is missing.
+  REPOSITORY_DELIVERY_UNAVAILABLE: { status: 409, message: "A entrega por repositório está indisponível no momento." },
+  // 033/FR-015: a homework is graded and analysed only after its period ends.
+  HOMEWORK_PERIOD_OPEN: { status: 409, message: "O período de entrega ainda não terminou." },
+  // 033/FR-015: no analysis after the result was released to the students.
+  RESULT_ALREADY_RELEASED: { status: 409, message: "O resultado desta atividade já foi liberado." },
+  // 033/FR-016: three analyses with a result already for this delivery.
+  REPO_REVIEW_LIMIT_REACHED: { status: 409, message: "Esta entrega já teve 3 análises." },
+  // 033 RV1: a HOMEWORK body needs a REPOSITORY work, and an ASSIGNMENT body a QUESTIONS one.
+  WORK_NOT_HOMEWORK: { status: 422, message: "Escolha um trabalho do tipo Trabalho para casa." },
+  WORK_IS_HOMEWORK: { status: 422, message: "Este é um Trabalho para casa: aplique-o como Trabalho para casa." },
+  // 033 RV2: a work's delivery kind is chosen on creation and never changes.
+  WORK_DELIVERY_KIND_FIXED: { status: 409, message: "O tipo do trabalho não pode ser alterado." },
   // 017: a provider notice whose signature, timestamp or topic does not check; the provider is the
   // only caller, so the text never says which check failed (contracts/http-api.md).
   NOTICE_REJECTED: { status: 401, message: "Aviso recusado." },

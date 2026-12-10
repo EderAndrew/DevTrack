@@ -31,6 +31,7 @@ const CONTRACTS = [
   resolve(API_ROOT, "../../specs/024-mobile-exam-monitor/contracts/audit-events.md"),
   resolve(API_ROOT, "../../specs/025-exam-student-nudge/contracts/audit-events.md"),
   resolve(API_ROOT, "../../specs/027-manager-classes/contracts/audit-events.md"),
+  resolve(API_ROOT, "../../specs/033-repo-homework-review/contracts/audit-events.md"),
 ];
 
 /**
@@ -72,6 +73,20 @@ const PENDING_020 = new Set<string>([]);
 const PENDING_025 = new Set<string>([]);
 /** 027 types whose routes arrive with later user stories (tasks.md); same rule as `PENDING_010`. */
 const PENDING_027 = new Set<string>([]);
+/** 033 types whose flows arrive with later user stories (tasks.md); same rule as `PENDING_010`. */
+const PENDING_033 = new Set<string>([
+  "repository_delivery.submitted", // US2
+  "repository_delivery.replaced", // US2
+  "repository_delivery.rate_limited", // US2
+  "repo_review.requested", // US4
+  "repo_review.batch_requested", // US4
+  "repo_review.completed", // US4
+  "repo_review.unavailable", // US4
+  "repo_review.failed", // US4
+]);
+/** 033 "Changed" rows whose metadata arrives with later user stories; same rule. */
+const PENDING_CHANGED_033 = new Set<string>(["work.created", "work.edited", "activity.published"]); // US1
+
 /**
  * 027 rows that replace the earlier feature's row of the same type (the turma took the invitations and the
  * enrollments; the class became the disciplina da turma): their metadata is the 027 row's, not the union.
@@ -112,6 +127,7 @@ const PENDING = new Set([
   ...PENDING_023,
   ...PENDING_025,
   ...PENDING_027,
+  ...PENDING_033,
 ]);
 
 interface ContractRow {
@@ -136,7 +152,7 @@ function contractRows(file: string): ContractRow[] {
   // each row joins the earlier type's row with the story that emits it (`changedRows`).
   const [text = "", changed = ""] = readFileSync(file, "utf8").split(/^## Tipos aposentados/m)[0]!.split(/^## Changed/m);
   // 023 shares changed types with 018 (`activity_attempt.started`), so its pending rows are skipped only in its own file.
-  const rows = [...eventRows(text), ...changedRows(changed, file.includes("/023-") ? PENDING_CHANGED_023 : new Set())];
+  const rows = [...eventRows(text), ...changedRows(changed, file.includes("/023-") ? PENDING_CHANGED_023 : file.includes("/033-") ? PENDING_CHANGED_033 : new Set())];
   return file.includes("/027-") ? rows.map((row) => ({ ...row, replaces: REPLACED_BY_027.has(row.type) })) : rows;
 }
 

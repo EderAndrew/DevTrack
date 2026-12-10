@@ -6,9 +6,10 @@ import { IsoDateTimeSchema } from "../common/primitives.js";
 
 /**
  * The activity's pedagogical type (constitution XXIII). `EXAM` since 018 (research T3): always
- * CONTROLLED, without AI help, `PRESENT_ONLY`, timed per student by the server.
+ * CONTROLLED, without AI help, `PRESENT_ONLY`, timed per student by the server. `HOMEWORK` since 033 (research RV1):
+ * a "Trabalho para casa" delivered as a public GitHub repository, `ALL_ENROLLED`, graded by rubric criterion.
  */
-export const ActivityTypeSchema = z.enum(["EXERCISE", "ASSIGNMENT", "EXAM"]);
+export const ActivityTypeSchema = z.enum(["EXERCISE", "ASSIGNMENT", "EXAM", "HOMEWORK"]);
 export type ActivityType = z.infer<typeof ActivityTypeSchema>;
 
 /**

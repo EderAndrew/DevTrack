@@ -58,7 +58,7 @@ a análise; US6 (P3) o release gate.
 
 ### Tests for Foundational ⚠️
 
-- [ ] T004 [P] Teste de schema em `apps/api/test/integration/033-schema.spec.ts` (modelo: `032-schema.spec.ts`):
+- [X] T004 [P] Teste de schema em `apps/api/test/integration/033-schema.spec.ts` (modelo: `032-schema.spec.ts`):
   (a) `works.delivery_kind` imutável; REPOSITORY exige `statement` e só questões CRITERION (trigger diferido); QUESTIONS
   recusa CRITERION; AI_GENERATED só QUESTIONS; (b) `class_activities` HOMEWORK exige `homework_statement`, `deadline`,
   `total_grade`, `source_work_id`, sem `late_policy`, `NORMAL`, ajuda 0, `ALL_ENROLLED`, sem código, sem grupo, sem
@@ -68,17 +68,17 @@ a análise; US6 (P3) o release gate.
   `facts` só de NULL para valor enquanto REQUESTED, `result` só com DONE, UNIQUE parcial de um REQUESTED por submissão,
   4º resultado (DONE + UNAVAILABLE) recusado; apagar a execução de IA referenciada (como o job `ai-records`) zera
   `ai_execution_id` e mantém `status`, `facts` e `result` (`ON DELETE SET NULL`); (f) a permissão `ia.entregas.analisar` existe e está só em TEACHER.
-- [ ] T005 [P] Testes de contrato em `packages/contracts/test/repo-homework.spec.ts`: corpo de work REPOSITORY (1–10
+- [X] T005 [P] Testes de contrato em `packages/contracts/test/repo-homework.spec.ts`: corpo de work REPOSITORY (1–10
   CRITERION, nome 1–120, descrição ≤ 2 000, `statement` 1–20 000, nada de gabarito); QUESTIONS recusa CRITERION; corpo
   de aplicação HOMEWORK estrito (recusa `executionMode`, `aiHelpAllowance`, `codeExecution`, `groupSize`, `latePolicy`,
   `durationMinutes`, `inactivityLimitSeconds`, `releaseMode`) e exige `deadline`; `RepositoryDeliveryRequestSchema`
   estrito (≤ 300); `RepoReviewOutputSchema` (pontos como string `^\d{1,3}(\.\d{1,2})?$` ou null, limites de tamanho e
-  quantidade, `kind` enum); a forma do aluno da HOMEWORK não tem campo de critério, rubrica ou análise; `endpoints.ts`
-  cataloga as rotas novas.
-- [ ] T006 [P] Testes unitários de `repo-url.ts` em `apps/api/test/unit/033-repo-url.spec.ts` (`033/US2-2`): aceita e
+  quantidade, `kind` enum); a forma do aluno da HOMEWORK não tem campo de critério, rubrica ou análise. As entradas de
+  `endpoints.ts` entram com as rotas de cada história (o guard `endpoint-catalog.spec.ts` recusa entrada sem rota).
+- [X] T006 [P] Testes unitários de `repo-url.ts` em `apps/api/test/unit/033-repo-url.spec.ts` (`033/US2-2`): aceita e
   normaliza `.git`, barra final, `www.`, `http`, maiúsculas; recusa outros hosts, `/tree/…`, `/blob/…`, subpasta, query,
   fragmento, credenciais, porta, `..`, owner/repo fora do padrão, unicode, string vazia e > 300.
-- [ ] T007 [P] Guard de fronteira `apps/api/test/repo-review-boundary.spec.ts` (modelo: `work-help-boundary.spec.ts`):
+- [X] T007 [P] Guard de fronteira `apps/api/test/repo-review-boundary.spec.ts` (modelo: `work-help-boundary.spec.ts`):
   `repo-deliveries` e `repo-review` não importam `child_process`, `vm`, `worker_threads`, Docker nem `code-runner`; só
   `repo-deliveries/github/**` faz `fetch` ou conhece hosts do GitHub; `repo-review` não importa escritores de nota
   (`grading/**` de escrita, `attempts-review.service`); nenhum `logger.*`/`audit.record` de `repo-*` recebe
@@ -87,39 +87,41 @@ a análise; US6 (P3) o release gate.
 
 ### Implementation for Foundational
 
-- [ ] T008 Migração de enums `apps/api/prisma/migrations/<ts>_033_repo_homework_enums/migration.sql`: `ADD VALUE
+- [X] T008 Migração de enums `apps/api/prisma/migrations/<ts>_033_repo_homework_enums/migration.sql`: `ADD VALUE
   'HOMEWORK'` em `class_activity_type`, `'CRITERION'` em `activity_question_type` e `work_question_type`, `'RUBRIC'` em
   `work_grading_strategy`; novos enums `work_delivery_kind` e `repo_review_status` (data-model.md).
-- [ ] T009 Migração principal `apps/api/prisma/migrations/<ts+1>_033_repo_homework/migration.sql` + `schema.prisma`:
+- [X] T009 Migração principal `apps/api/prisma/migrations/<ts+1>_033_repo_homework/migration.sql` + `schema.prisma`:
   colunas `works.delivery_kind`, `works.statement`, `class_activities.homework_statement`; tabelas
   `repository_deliveries` e `repo_review_requests` com FKs, UNIQUEs, índices e CHECKs; CHECKs e triggers que listam
   `ASSIGNMENT` estendidos para HOMEWORK conforme data-model.md (`type_fields_chk`, fontes, opções fixas, par
   CRITERION ↔ RUBRIC, triggers diferidos por tipo de questão, `class_activities_fixed_columns()`); triggers append-only,
   de transição e do teto de 3; seed de `ia.entregas.analisar` → TEACHER. Rodar `prisma generate`; T004 passa.
-- [ ] T010 [P] Contratos em `packages/contracts/src`: `activities/enums.ts` (`HOMEWORK`, `CRITERION`),
+- [X] T010 [P] Contratos em `packages/contracts/src`: `activities/enums.ts` (`HOMEWORK`, `CRITERION`),
   `activities/teacher.ts` (corpo HOMEWORK, `homework` no detalhe, `deliveredCount`, linhas de entrega/análise),
   `activities/student.ts` (forma HOMEWORK, `delivery`, `result` por critério), `works/enums.ts` + `works/works.ts`
   (`deliveryKind`, `statement`, questão CRITERION), novos `repo-deliveries/index.ts` e `repo-review/{index,output,
   request-content}.ts`, `endpoints.ts`, `index.ts`; T005 passa; `pnpm --filter @repo/contracts build`.
-- [ ] T011 Registro de tipos `apps/api/src/modules/activities/activity-types.ts`: entrada HOMEWORK (RV1) e campo
+- [X] T011 Registro de tipos `apps/api/src/modules/activities/activity-types.ts`: entrada HOMEWORK (RV1) e campo
   `delivery: "ANSWERS" | "REPOSITORY"`; corrigir cada mapa exaustivo apontado por `pnpm --filter api check-types`
   decidindo HOMEWORK explicitamente (listas, filtros, `status/period.ts` — `validPeriod`/`canChangeEnd` como ASSIGNMENT,
   `acceptsAttendanceMark` nunca —, `status/facts.ts`, `roster.ts`, `activity-query.ts`,
   `history.ts` `inHistory`/`inList` como um trabalho; `student-activity-loader.ts` só no que o compilador exigir — a
   visão do aluno é de T021); conferir que chamada, opções 015, ajuda, código e grupo continuam
   testando só `ASSIGNMENT`.
-- [ ] T012 [P] Códigos de erro e mensagens em `apps/api/src/platform/http/errors.ts` (contracts/http-api.md § Errors) e
+- [X] T012 [P] Códigos de erro e mensagens em `apps/api/src/platform/http/errors.ts` (contracts/http-api.md § Errors) e
   tipos de evento em `apps/api/src/modules/audit/audit-event-types.ts` (contracts/audit-events.md), com os alvos
-  `REPO_REVIEW_REQUEST` e os metadados tipados (sem campos de texto livre).
-- [ ] T013 [P] `apps/api/src/modules/repo-deliveries/repo-url.ts`: parser puro e normalizador (RV5); T006 passa.
-- [ ] T014 `apps/api/src/modules/repo-deliveries/github/{github-client.ts,github.types.ts}` e
+  `REPO_REVIEW_REQUEST` e os metadados tipados (sem campos de texto livre). O 033 entra em `audit-coverage.spec.ts`
+  com os tipos novos em `PENDING_033` e as extensões em `PENDING_CHANGED_033`; cada tipo sai da lista e entra no
+  catálogo com a história que o grava (o guard recusa tipo catalogado que a jornada não grava).
+- [X] T013 [P] `apps/api/src/modules/repo-deliveries/repo-url.ts`: parser puro e normalizador (RV5); T006 passa.
+- [X] T014 `apps/api/src/modules/repo-deliveries/github/{github-client.ts,github.types.ts}` e
   `repo-deliveries.module.ts`: interface `GitHubClient` (token injetável) e implementação REST só para
   `api.github.com`/`codeload.github.com`, cabeçalhos da RV5, timeout por chamada, `AbortSignal`, mapeamento de status
   para erros tipados (`NotFound`, `Empty`, `Unavailable`, `RateLimited`), redirecionamento 301 de repositório renomeado
   seguido só dentro de `api.github.com` (limite de 3 saltos), log só `{ op, status, durationMs }`; teste
   unitário com `fetch` falso em `apps/api/test/unit/033-github-client.spec.ts` (hosts fixos, redirecionamento só para
   codeload, segmentos codificados, timeout, 403 de rate limit → `RateLimited`, token nunca no log).
-- [ ] T015 [P] Redação de logs: incluir `req.body.repositoryUrl` e o cabeçalho `authorization` de chamadas de saída nas
+- [X] T015 [P] Redação de logs: incluir `req.body.repositoryUrl` e o cabeçalho `authorization` de chamadas de saída nas
   regras de redação do pino em `apps/api/src/platform/logging/*` (ou onde estão as de `q`, 028).
 
 **Checkpoint**: migração aplicada, contratos compilando, `check-types` verde, T004–T007 verdes.
@@ -152,7 +154,7 @@ receberem, sem chamada.
 
 - [ ] T018 [US1] Banco: `apps/api/src/modules/works/*` — criar/editar/aprovar/arquivar com `deliveryKind` e `statement`,
   validação de CRITERION (sem gabarito, sem alternativas/casos), `409 WORK_DELIVERY_KIND_FIXED`, views com
-  `deliveryKind`; `works.created/updated` com `deliveryKind`; 011 AI continua só QUESTIONS.
+  `deliveryKind`; `work.created`/`work.edited` com `deliveryKind`; 011 AI continua só QUESTIONS.
 - [ ] T019 [US1] Aplicação: `apps/api/src/modules/activities/activities.service.ts` e `snapshot/*` — variante HOMEWORK
   (copia `works.statement` para `homework_statement` e os critérios como questões CRITERION/RUBRIC), `ALL_ENROLLED`,
   período 032, checagem do switch, erros `WORK_NOT_HOMEWORK`/`WORK_IS_HOMEWORK`; `activity.published` com

@@ -3,7 +3,7 @@ import { AiErrorCodeSchema } from "../ai/enums.js";
 import { IsoDateTimeSchema, UuidSchema } from "../common/primitives.js";
 import { splitEvenly } from "../common/split-evenly.js";
 import { TestCaseVisibilitySchema } from "../common/test-cases.js";
-import { WorkDifficultySchema, WorkGenerationRequestStatusSchema, type WorkQuestionType, WorkQuestionTypeSchema } from "./enums.js";
+import { AnsweredQuestionTypeSchema, WorkDifficultySchema, WorkGenerationRequestStatusSchema } from "./enums.js";
 import { GradeOutputSchema, GradeStringSchema, gradeToCents } from "./grade.js";
 import {
   WORK_ALTERNATIVES_MAX,
@@ -23,16 +23,23 @@ import {
 
 export const WORK_TRICK_QUESTIONS_MAX = 3;
 
+/**
+ * The question types the 011 generator writes: never a CRITERION (033: a homework is never generated, spec out of
+ * scope).
+ */
+export const GeneratedWorkQuestionTypeSchema = AnsweredQuestionTypeSchema;
+export type GeneratedWorkQuestionType = z.infer<typeof GeneratedWorkQuestionTypeSchema>;
+
 /** Questions per type; the types not requested are 0. */
-export type WorkQuestionTypeCounts = Record<WorkQuestionType, number>;
+export type WorkQuestionTypeCounts = Record<GeneratedWorkQuestionType, number>;
 
 /**
  * Splits `total` over `types` (011/FR-019): the chosen types in the fixed order OPEN_ANSWER,
  * MULTIPLE_CHOICE, CODE share it through `splitEvenly`. Pure, so the form previews exactly what
  * the server records. 10 over three types → 4, 3, 3.
  */
-export function distributeWorkQuestions(total: number, types: readonly WorkQuestionType[]): WorkQuestionTypeCounts {
-  const chosen = WorkQuestionTypeSchema.options.filter((type) => types.includes(type));
+export function distributeWorkQuestions(total: number, types: readonly GeneratedWorkQuestionType[]): WorkQuestionTypeCounts {
+  const chosen = GeneratedWorkQuestionTypeSchema.options.filter((type) => types.includes(type));
   const counts: WorkQuestionTypeCounts = { OPEN_ANSWER: 0, MULTIPLE_CHOICE: 0, CODE: 0 };
   splitEvenly(total, chosen.length).forEach((count, index) => {
     counts[chosen[index]!] = count;
@@ -70,7 +77,7 @@ const WorkGenerationFieldsSchema = z.strictObject({
   totalGrade: GradeStringSchema,
   total: z.int().min(WORK_QUESTIONS_MIN).max(WORK_QUESTIONS_MAX),
   /** One, two or three distinct types. */
-  types: z.array(WorkQuestionTypeSchema).min(1).max(WorkQuestionTypeSchema.options.length),
+  types: z.array(GeneratedWorkQuestionTypeSchema).min(1).max(GeneratedWorkQuestionTypeSchema.options.length),
   distribution: WorkGenerationDistributionSchema,
   /** 0–3 and at most the multiple-choice count; 0 without multiple choice (011/FR-020). */
   trickQuestions: z.int().min(0).max(WORK_TRICK_QUESTIONS_MAX),
@@ -109,7 +116,7 @@ export const WorkGenerationRequestSchema = WorkGenerationFieldsSchema.superRefin
   }
   if (value.distribution.mode === "MANUAL") {
     const given = Object.entries(value.distribution.counts).filter(([, count]) => count !== undefined);
-    const sameTypes = given.length === value.types.length && given.every(([type]) => value.types.includes(type as WorkQuestionType));
+    const sameTypes = given.length === value.types.length && given.every(([type]) => value.types.includes(type as GeneratedWorkQuestionType));
     if (!sameTypes) ctx.addIssue({ code: "custom", path: ["distribution", "counts"], message: "TYPES_MISMATCH" });
     else if (given.reduce((sum, [, count]) => sum + (count ?? 0), 0) !== value.total) {
       ctx.addIssue({ code: "custom", path: ["distribution", "counts"], message: "SUM_MISMATCH" });

@@ -70,7 +70,8 @@ export type ExamFixture = Exam & { questions: ExamQuestion[] };
 
 let examSequence = 0;
 
-const STRATEGY = { OPEN_ANSWER: "AI_REVIEW", MULTIPLE_CHOICE: "EXACT_MATCH", CODE: "TEST_CASES" } as const;
+// CRITERION only so the 033 schema suite can try one on an exam (the CHECK refuses it).
+const STRATEGY = { OPEN_ANSWER: "AI_REVIEW", MULTIPLE_CHOICE: "EXACT_MATCH", CODE: "TEST_CASES", CRITERION: "RUBRIC" } as const;
 
 /**
  * Creates an exam of `teacherId` with its topics, questions, alternatives, test cases and question

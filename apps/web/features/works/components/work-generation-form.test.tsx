@@ -1,4 +1,4 @@
-import { WorkQuestionTypeSchema } from "@repo/contracts";
+import { GeneratedWorkQuestionTypeSchema } from "@repo/contracts";
 import { screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -93,7 +93,7 @@ describe("011/US3 WorkGenerationForm — Criar trabalho com IA", () => {
       difficulty: "INTERMEDIATE",
       totalGrade: "2.00",
       total: 10,
-      types: WorkQuestionTypeSchema.options,
+      types: GeneratedWorkQuestionTypeSchema.options,
       distribution: { mode: "MANUAL", counts: { OPEN_ANSWER: 3, MULTIPLE_CHOICE: 4, CODE: 3 } },
       trickQuestions: 2,
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),

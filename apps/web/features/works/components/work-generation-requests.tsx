@@ -3,7 +3,7 @@
 import {
   type WorkGenerationRequestStatus,
   type WorkGenerationRequestView,
-  WorkQuestionTypeSchema,
+  GeneratedWorkQuestionTypeSchema,
 } from "@repo/contracts";
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -41,7 +41,7 @@ const plural = (count: number, one: string, many: string) =>
 
 /** "Intermediário · 10 questões (…) · 2 pegadinhas · Java · nota 2,00": the configuration in words. */
 function configurationText(request: WorkGenerationRequestView): string {
-  const counts = WorkQuestionTypeSchema.options
+  const counts = GeneratedWorkQuestionTypeSchema.options
     .filter((type) => request.counts[type] > 0)
     .map((type) => `${WORK_QUESTION_TYPE_LABELS[type]} ${request.counts[type]}`)
     .join(" · ");

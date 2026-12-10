@@ -14,6 +14,7 @@ import type {
   SyllabusDocument,
   SyllabusRevision,
   Work,
+  WorkDeliveryKind,
   WorkDifficulty,
   WorkGenerationRequest,
   WorkOrigin,
@@ -98,6 +99,7 @@ export interface WorkQuestionFixture {
   topicItemIds?: string[];
   /** OPEN_ANSWER. */
   expectedAnswer?: string;
+  /** OPEN_ANSWER; CRITERION: what is expected (033), default a fixed description. */
   rubric?: string | null;
   /** MULTIPLE_CHOICE: default three alternatives, the first correct. */
   alternatives?: { text: string; isCorrect: boolean }[];
@@ -124,8 +126,12 @@ export interface WorkOptions {
   totalGrade?: string;
   status?: WorkStatus;
   origin?: WorkOrigin;
-  /** Default: one multiple-choice question. */
+  /** Default: one multiple-choice question, or one CRITERION for a REPOSITORY work. */
   questions?: WorkQuestionFixture[];
+  /** 033: REPOSITORY = a homework (only CRITERION questions, a statement); default QUESTIONS. */
+  deliveryKind?: WorkDeliveryKind;
+  /** 033: the homework's statement; default a fixed text for a REPOSITORY work, null otherwise. */
+  statement?: string | null;
   /** AI_GENERATED: the request (required with that origin). */
   generationRequestId?: string;
   /** For APPROVED AI works; default the teacher. */
@@ -141,7 +147,7 @@ export type WorkFixture = Work & { questions: WorkQuestion[] };
 
 let workSequence = 0;
 
-const STRATEGY = { OPEN_ANSWER: "AI_REVIEW", MULTIPLE_CHOICE: "EXACT_MATCH", CODE: "TEST_CASES" } as const;
+const STRATEGY = { OPEN_ANSWER: "AI_REVIEW", MULTIPLE_CHOICE: "EXACT_MATCH", CODE: "TEST_CASES", CRITERION: "RUBRIC" } as const;
 
 /**
  * Creates a work of `teacherId` with its topics, questions, alternatives, test cases and question
@@ -156,7 +162,9 @@ export async function createWork(t: TestApp, teacherId: string, options: WorkOpt
   const subjectId = options.subjectId ?? options.syllabus?.subject.id ?? (await createSubject(t, teacherId)).id;
   const topicItemIds = options.topicItemIds ?? (options.syllabus ? [options.syllabus.itemIds[0]!] : []);
   const revisionId = topicItemIds.length > 0 ? options.syllabus!.revision.id : null;
-  const questions = options.questions ?? [{}];
+  const deliveryKind = options.deliveryKind ?? "QUESTIONS";
+  const homework = deliveryKind === "REPOSITORY";
+  const questions = options.questions ?? [homework ? { type: "CRITERION" as const } : {}];
   const totalGrade = options.totalGrade ?? "1.00";
   const values = distributeGrade(gradeToCents(totalGrade), questions.length).map(centsToGrade);
   const reviewed = origin === "AI_GENERATED" && status !== "DRAFT";
@@ -175,6 +183,8 @@ export async function createWork(t: TestApp, teacherId: string, options: WorkOpt
         totalGrade,
         questionCount: questions.length,
         origin,
+        deliveryKind,
+        statement: options.statement !== undefined ? options.statement : homework ? "Enunciado do trabalho para casa" : null,
         status,
         archivedFromStatus: status === "ARCHIVED" ? (options.archivedFromStatus ?? "APPROVED") : null,
         generationRequestId: origin === "AI_GENERATED" ? options.generationRequestId : null,
@@ -191,7 +201,8 @@ export async function createWork(t: TestApp, teacherId: string, options: WorkOpt
     const created: WorkQuestion[] = [];
     for (const [position, fixture] of questions.entries()) {
       const type = fixture.type ?? "MULTIPLE_CHOICE";
-      const statement = fixture.statement ?? `Enunciado ${position + 1} do ${title}`;
+      const criterion = type === "CRITERION";
+      const statement = fixture.statement ?? (criterion ? `Critério ${position + 1}` : `Enunciado ${position + 1} do ${title}`);
       const question = await tx.workQuestion.create({
         data: {
           workId: work.id,
@@ -201,9 +212,9 @@ export async function createWork(t: TestApp, teacherId: string, options: WorkOpt
           statement,
           statementSearchKey: searchKey(statement),
           value: values[position]!,
-          explanation: fixture.explanation === undefined ? "Explicação de teste" : fixture.explanation,
+          explanation: fixture.explanation === undefined ? (criterion ? null : "Explicação de teste") : fixture.explanation,
           expectedAnswer: type === "OPEN_ANSWER" ? (fixture.expectedAnswer ?? "Resposta esperada") : null,
-          rubric: type === "OPEN_ANSWER" ? (fixture.rubric ?? null) : null,
+          rubric: type === "OPEN_ANSWER" ? (fixture.rubric ?? null) : criterion ? (fixture.rubric === undefined ? "O que se espera" : fixture.rubric) : null,
           instructions: type === "CODE" ? (fixture.instructions === undefined ? "Implemente a função" : fixture.instructions) : null,
           starterCode: type === "CODE" ? (fixture.starterCode ?? null) : null,
           expectedSolution: type === "CODE" ? (fixture.expectedSolution ?? "class Solucao {}") : null,
@@ -302,6 +313,9 @@ export async function createWorkGenerationRequest(
 
 /** A question of the teacher view as the edit sends it back: same id, type and content. */
 export function toQuestionEdit(question: WorkQuestionTeacherView): WorkQuestionEdit {
+  if (question.type === "CRITERION") {
+    return { type: "CRITERION", id: question.id, statement: question.statement, rubric: question.rubric ?? null, value: question.value, topicItemIds: question.topicItemIds };
+  }
   const common = { id: question.id, statement: question.statement, explanation: question.explanation, topicItemIds: question.topicItemIds };
   if (question.type === "OPEN_ANSWER") {
     return { type: "OPEN_ANSWER", ...common, expectedAnswer: question.expectedAnswer!, rubric: question.rubric ?? null };
@@ -328,6 +342,8 @@ export function toQuestionEdit(question: WorkQuestionTeacherView): WorkQuestionE
 /** `PUT /works/:id` body that saves `view` unchanged (research W16); spread overrides on top. */
 export function toUpdateBody(view: WorkTeacherView): UpdateWorkRequest {
   return {
+    // 033: the view carries `deliveryKind` from T018 (US1); until then every work read back is a QUESTIONS one.
+    deliveryKind: "QUESTIONS",
     title: view.title,
     description: view.description,
     difficulty: view.difficulty,

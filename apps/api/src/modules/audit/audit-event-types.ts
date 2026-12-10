@@ -407,4 +407,6 @@ export type AuditTargetType =
   | "MAIL_DELIVERY"
   | "CODE_RUN"
   | "STUDENT_FEEDBACK"
-  | "MOBILE_DEVICE";
+  | "MOBILE_DEVICE"
+  // 033: the AI analysis of a homework delivery (its `repo_review.*` events join the catalogue with US4).
+  | "REPO_REVIEW_REQUEST";

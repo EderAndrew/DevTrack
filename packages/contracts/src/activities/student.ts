@@ -27,6 +27,7 @@ import {
 import { StudentExerciseAttemptSchema } from "./exercise-results.js";
 import { GroupMemberIdsSchema, GroupPersonSchema, GroupSizeSchema, StudentGroupSchema } from "./group.js";
 import { PointsSchema } from "./points.js";
+import { RepositoryDeliverySchema } from "../repo-deliveries/index.js";
 import { ACTIVITY_EXERCISES_MAX, ActivityAiHelpSchema } from "./teacher.js";
 
 // The student's side (012 contracts/http-api.md, "Student routes"). Every shape here is built on the
@@ -147,6 +148,18 @@ export const StudentExamSchema = z.strictObject({
 });
 export type StudentExam = z.infer<typeof StudentExamSchema>;
 
+/**
+ * 033: a released homework's result for its student (033/FR-014): the grade and each criterion's name, the teacher's
+ * points, its value and feedback. Never a rubric, a suggestion or anything of an analysis (033/FR-006).
+ */
+export const StudentHomeworkResultSchema = z.strictObject({
+  grade: GradeOutputSchema,
+  totalGrade: GradeOutputSchema,
+  criteria: z.array(z.strictObject({ name: z.string(), points: GradeOutputSchema, value: GradeOutputSchema, feedback: z.string().nullable() })),
+  generalFeedback: z.string().nullable(),
+});
+export type StudentHomeworkResult = z.infer<typeof StudentHomeworkResultSchema>;
+
 const withoutContent = (detail: { questions: unknown[]; attempt: { answers: unknown[] } | null }) =>
   detail.questions.length === 0 && (detail.attempt?.answers.length ?? 0) === 0;
 
@@ -198,6 +211,12 @@ export const StudentActivitySchema = StudentActivitySummarySchema.omit({ result:
   pauses: z.array(StudentPauseSchema),
   /** EXAM only (018); null for the others. */
   exam: StudentExamSchema.nullable(),
+  /** 033: HOMEWORK only (absent for the others): the statement copied at application. No criterion is a question. */
+  homeworkStatement: z.string().optional(),
+  /** 033: HOMEWORK only, the student's current repository delivery, or null before one. */
+  delivery: RepositoryDeliverySchema.nullable().optional(),
+  /** 033: HOMEWORK only, in place of `result` (null for a homework): only when released with complete grading. */
+  homeworkResult: StudentHomeworkResultSchema.nullable().optional(),
 })
   .refine((detail) => detail.pause === null || withoutContent(detail), "CONTENT_WHILE_PAUSED")
   .refine((detail) => detail.exam?.hold == null || withoutContent(detail), "CONTENT_WHILE_ON_HOLD");

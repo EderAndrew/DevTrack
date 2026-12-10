@@ -5,8 +5,6 @@ SHA, statement, rubric, criterion names, summary, feedback draft, evidence paths
 
 | Event | Actor | Target | Metadata |
 |-------|-------|--------|----------|
-| `work.created` / `work.updated` (existing) | USER | WORK | + `deliveryKind` |
-| `activity.published` (existing) | USER | CLASS_ACTIVITY | `type: "HOMEWORK"`, `criteriaCount` |
 | `repository_delivery.submitted` | USER (student) | ACTIVITY_SUBMISSION | `activityId`, `attemptId`, `deliveryId`, `revision: 1` |
 | `repository_delivery.replaced` | USER (student) | ACTIVITY_SUBMISSION | `activityId`, `attemptId`, `deliveryId`, `revision` |
 | `repository_delivery.rate_limited` | USER (student) | — | `activityId` (own transaction) |
@@ -15,6 +13,14 @@ SHA, statement, rubric, criterion names, summary, feedback draft, evidence paths
 | `repo_review.completed` | SYSTEM | REPO_REVIEW_REQUEST | `attemptId`, `executionId`, `criteriaCount`, `suggestedCount`, `complete`, `partial`, `clampedCount`, `evidenceDropped`, `injectionReported` |
 | `repo_review.unavailable` | SYSTEM | REPO_REVIEW_REQUEST | `attemptId`, `executionId`, `reasonCode` |
 | `repo_review.failed` | SYSTEM | REPO_REVIEW_REQUEST | `attemptId`, `executionId`, `errorCode` (once: by the reconcile for a FAILED/CANCELLED/TIMED_OUT execution, or by `materialize` with `ACTIVITY_CANCELLED`) |
+
+## Changed
+
+| Type | Metadata added |
+|------|----------------|
+| `work.created` | `deliveryKind` (QUESTIONS or REPOSITORY) |
+| `work.edited` | `deliveryKind` |
+| `activity.published` | `criteriaCount`, only for a HOMEWORK (whose `type` is HOMEWORK) |
 
 Grading and release keep their 011/012 events. Using the suggestion has no event of its own (it is a pre-fill; the
 grading save is the act). Refusals (`409`/`422`/`400`) are not audited, like the 012 refusals; rate limits are.

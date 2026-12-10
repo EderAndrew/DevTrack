@@ -32,6 +32,8 @@ import {
 } from "./enums.js";
 import { AttemptParticipantSchema, GroupSizeSchema } from "./group.js";
 import { PointsSchema } from "./points.js";
+import { PreviousRepositoryDeliverySchema, TeacherRepositoryDeliverySchema } from "../repo-deliveries/index.js";
+import { RosterRepoReviewSchema } from "../repo-review/index.js";
 
 // The teacher's side of class activities (012 contracts/http-api.md, "Teacher routes"). Grades use
 // the 011 arithmetic: integer hundredths in code, "0.50" strings on the wire (011 research W3).
@@ -56,7 +58,14 @@ const ExerciseSourceSchema = z.strictObject({
 });
 /** An approved exam of the teacher's Banco de Provas (018 research T3). */
 const ExamSourceSchema = z.strictObject({ type: z.literal("EXAM"), examId: UuidSchema });
-export const ActivitySourceSchema = z.discriminatedUnion("type", [AssignmentSourceSchema, ExerciseSourceSchema, ExamSourceSchema]);
+/** An approved REPOSITORY work of the bank, a "Trabalho para casa" (033 research RV1). */
+const HomeworkSourceSchema = z.strictObject({ type: z.literal("HOMEWORK"), workId: UuidSchema });
+export const ActivitySourceSchema = z.discriminatedUnion("type", [
+  AssignmentSourceSchema,
+  ExerciseSourceSchema,
+  ExamSourceSchema,
+  HomeworkSourceSchema,
+]);
 export type ActivitySource = z.infer<typeof ActivitySourceSchema>;
 
 /**
@@ -154,11 +163,27 @@ export const CreateExamActivityRequestSchema = z
   .refine(examPeriodHoldsDuration, { path: ["deadline"], message: "INVALID_SCHEDULE" });
 export type CreateExamActivityRequest = z.infer<typeof CreateExamActivityRequestSchema>;
 
+/**
+ * A HOMEWORK (033 research RV1): only the title, instructions and the 032 period. The server sets `ALL_ENROLLED`,
+ * NORMAL and no AI help; `executionMode`, `aiHelpAllowance`, `codeExecution`, `groupSize`, `latePolicy`,
+ * `durationMinutes`, `inactivityLimitSeconds` and `releaseMode` are refused (strict → 400). The grade is the work's.
+ */
+export const CreateHomeworkActivityRequestSchema = z
+  .strictObject({
+    ...createCommon,
+    source: HomeworkSourceSchema,
+    /** The period's end (032), required. */
+    deadline: IsoDateTimeSchema,
+  })
+  .refine(deadlineAfterPublication, { path: ["deadline"], message: "INVALID_SCHEDULE" });
+export type CreateHomeworkActivityRequest = z.infer<typeof CreateHomeworkActivityRequestSchema>;
+
 /** `POST /classes/:classId/activities`: a union by `source.type` (013 contracts/http-api.md). */
 export const CreateActivityRequestSchema = z.union([
   CreateAssignmentRequestSchema,
   CreateExerciseActivityRequestSchema,
   CreateExamActivityRequestSchema,
+  CreateHomeworkActivityRequestSchema,
 ]);
 export type CreateActivityRequest = z.infer<typeof CreateActivityRequestSchema>;
 
@@ -268,8 +293,25 @@ export const TeacherActivitySummarySchema = z.strictObject({
   exerciseCounts: ExerciseRosterCountsSchema.nullable(),
   /** EXAM only (018); null for the others. */
   exam: ActivityExamSchema.nullable(),
+  /** 033: HOMEWORK only, the students with a current repository delivery ("Entregas: X de Y"); absent for the others. */
+  deliveredCount: z.int().min(0).optional(),
 });
 export type TeacherActivitySummary = z.infer<typeof TeacherActivitySummarySchema>;
+
+/** 033: the homework's statement and rubric criteria, copied at application (the snapshot). */
+export const TeacherHomeworkSchema = z.strictObject({
+  statement: z.string(),
+  criteria: z.array(
+    z.strictObject({
+      id: UuidSchema,
+      position: z.int().min(0),
+      name: z.string(),
+      description: z.string().nullable(),
+      value: GradeOutputSchema,
+    }),
+  ),
+});
+export type TeacherHomework = z.infer<typeof TeacherHomeworkSchema>;
 
 /** `GET /classes/:classId/activities`: every status, by deadline (latest first). */
 export const TeacherActivityListSchema = z.strictObject({ items: z.array(TeacherActivitySummarySchema) });
@@ -328,6 +370,10 @@ export const RosterEntrySchema = z.strictObject({
   participants: z.array(AttemptParticipantSchema).max(5),
   /** 023: the attempt is a group's. */
   group: z.boolean(),
+  /** 033: HOMEWORK only (absent for the others), the current delivery, or null before one. */
+  delivery: z.strictObject({ revision: z.int().min(1), deliveredAt: IsoDateTimeSchema, committedAt: IsoDateTimeSchema }).nullable().optional(),
+  /** 033: HOMEWORK only, the latest AI analysis of the delivery, or null. */
+  review: RosterRepoReviewSchema.nullable().optional(),
 });
 export type RosterEntry = z.infer<typeof RosterEntrySchema>;
 
@@ -343,6 +389,8 @@ export const TeacherActivitySchema = TeacherActivitySummarySchema.extend({
   /** In position order. */
   questions: z.array(TeacherQuestionSchema),
   roster: z.array(RosterEntrySchema),
+  /** 033: HOMEWORK only; absent for the others. */
+  homework: TeacherHomeworkSchema.optional(),
 });
 export type TeacherActivity = z.infer<typeof TeacherActivitySchema>;
 
@@ -427,6 +475,10 @@ export const TeacherAttemptSchema = z.strictObject({
     .nullable(),
   /** EXAM only (018/FR-031); null for the others. */
   exam: TeacherAttemptExamSchema.nullable(),
+  /** 033: HOMEWORK only (absent for the others), the current delivery, or null before one. */
+  repositoryDelivery: TeacherRepositoryDeliverySchema.nullable().optional(),
+  /** 033: HOMEWORK only, the earlier deliveries of the submission, newest first. */
+  previousDeliveries: z.array(PreviousRepositoryDeliverySchema).optional(),
 });
 export type TeacherAttempt = z.infer<typeof TeacherAttemptSchema>;
 

@@ -1,5 +1,6 @@
 import type { WorkGradingStrategy, WorkQuestionType } from "@repo/contracts";
 import { CODE } from "./code";
+import { CRITERION } from "./criterion";
 import type { WorkQuestionTypeDefinition } from "./definition";
 import { MULTIPLE_CHOICE } from "./multiple-choice";
 import { OPEN_ANSWER } from "./open-answer";
@@ -12,6 +13,7 @@ export const WORK_QUESTION_TYPES: { readonly [T in WorkQuestionType]: WorkQuesti
   OPEN_ANSWER,
   MULTIPLE_CHOICE,
   CODE,
+  CRITERION,
 };
 
 export function workQuestionType<T extends WorkQuestionType>(type: T): WorkQuestionTypeDefinition<T> {
