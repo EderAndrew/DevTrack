@@ -346,3 +346,50 @@ vão para o app. `pnpm -r licenses list --prod`: nenhum pacote novo fora da allo
 da seção 13 (`argparse` Python-2.0, `lightningcss` MPL-2.0, `node-forge` BSD-3-Clause OR GPL-2.0, `big-integer`
 e `stream-buffers` Unlicense, `mdn-data` CC0-1.0, `fb-dotslash`, `type-fest`) já estavam no lockfile desde a 024
 e vêm das ferramentas do Expo.
+
+## 15. Atualização geral — 2026-12-09
+
+As dependências diretas foram para a última versão estável dentro da mesma versão maior. Só patches e versões
+menores: `@nestjs/*` 12.6.3, `next`/`@next/eslint-plugin-next` 16.5.1, `eslint` 10.16.0, `@babel/*` 8.1.5,
+`vitest` 5.1.2, `@playwright/test` 1.65.2, `@tanstack/react-query` 5.108.7, `react-hook-form` 7.93.0,
+`@hookform/resolvers` 7.0.12, `nodemailer` 10.6.5, `recharts` 3.11.3, `lucide-react`/`lucide-react-native`
+1.89.0, `@codemirror/view` 6.44.2, `radix-ui` 1.8.4, `turbo` 2.11.14, `prettier` 3.10.2, `@types/node` 24.19.4
+(26.6.11 no web), `react-native` 0.88.2 e os módulos do Expo SDK 58 (`expo` 58.1.2). Nenhuma mudança de código.
+
+Ficaram de fora:
+
+| Pacote | Fica em | Última | Motivo |
+|--------|---------|--------|--------|
+| `prisma`, `@prisma/*` | 7.10.1 | 8.0.0-rc.42 | A tag `latest` ainda aponta para um release candidate (seção 13) |
+| `@types/node` | 24.x | 26.x | Casa com o runtime Node 24 LTS (seção 12) |
+| `chokidar` | 5.0.0 | 6.0.0 | O `@swc/cli` 0.8.2 segue declarando o par `^5.0.0` (seção 13) |
+| `jsdom` (web) | 30.1.3 | 31.0.1 | Falha axe `label-content-name-mismatch` com o 31 (seção 14) |
+| `react`, `react-dom` (mobile) | 19.3.0 | 19.3.1 | Versão que o Expo SDK 58 fixa (`expo install --check`); o web já usa 19.3.1 |
+| `react-native-svg` (mobile) | 15.16.0 | 15.16.2 | Idem, versão do Expo SDK 58 |
+
+O `expo install --check` segue pedindo só `typescript ~6.0.3` (TypeScript 7 aceito no mobile, 024). O
+`pnpm peers check` acusa o `@react-native/metro-config` 0.88.1, que o próprio Expo 58.1.2 traz, contra o 0.88.2
+pedido pelo `@react-native/community-cli-plugin` do `react-native` 0.88.2 (a versão que o Expo pede). Fica até o
+Expo trazer o 0.88.2.
+
+Overrides novos em `pnpm-workspace.yaml`, todos na mesma versão maior da que era trazida:
+
+| Pacote | De → para | Trazido por | Avisos | Exposição antes da correção |
+|--------|-----------|-------------|--------|------------------------------|
+| `cross-spawn` | 7.0.6 → 7.1.2 | `argon2` → `cross-env` (produção da API); CLI do `prisma`, `@swc/cli`, `eslint` | GHSA-ghv9-86vm-4v8m (critical); GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (high) | As três só no Windows, ao chamar arquivos `.bat`/`.cmd`; a API e o CI rodam em Linux e macOS |
+| `ws` | 7.5.13 → 7.5.14 | `@expo/cli` e módulos do Expo | GHSA-37g9-w4hg-h9qr (high) | Servidor de desenvolvimento do Expo (DoS) |
+| `effect` | 3.20.0 → 3.22.6 | CLI do `prisma`, `@prisma/config` | GHSA-7589-6fvf-x4pw (high) | Só a CLI do Prisma (ReDoS) |
+| `terser` | 5.51.2 → 5.51.4 | `unplugin` (vitest), `@expo/cli` | GHSA-6jpm-p5cq-9q44 (moderate) | Só build e testes |
+
+O `ws` fica fixo em 7.5.14: a 7.5.15 saiu no mesmo dia e o `minimumReleaseAge` do pnpm a recusa; sem a versão
+exata o pnpm grava uma exceção `minimumReleaseAgeExclude`, que não deve entrar. **Remover esses overrides**
+quando as dependências que os trazem exigirem as versões corrigidas. Validado com `prisma generate`/`validate`,
+`pnpm lint`, `check-types`, `build` e a suíte completa (api 7 245, web 2 277, contracts 415, design-tokens 79,
+mobile 69 testes).
+
+`pnpm audit --prod --audit-level high`: nenhuma alta ou crítica; seguem dois `minimatch` moderados das
+ferramentas do Expo: o GHSA-g3hv-75wg-m249, aceito na seção 1, e o GHSA-c859-jr93-m5j4, aceito aqui pelo mesmo
+motivo (só ferramentas, correção só na versão maior 11). Em desenvolvimento
+ficam também `glob` 7/10/13 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g, moderate, via
+`@expo/cli`), cuja correção é a versão maior 14, que o Expo não declara. `pnpm -r licenses list --prod`: nenhum
+pacote novo fora da allowlist; o lockfile só mudou de versão em pacotes já avaliados.
