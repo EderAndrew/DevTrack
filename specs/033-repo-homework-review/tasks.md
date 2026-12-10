@@ -47,7 +47,8 @@ a análise; US6 (P3) o release gate.
   `superRefine` como `PUSH_ENABLED`), `GITHUB_API_TIMEOUT_MS` (10 000), `REPO_REVIEW_AGENT_PER_HOUR` (200) →
   `config.repoDelivery { enabled, githubToken, timeoutMs }` e `config.rateLimit.repoReviewAgentPerHour`; atualizar
   `apps/api/.env.example`, `apps/api/.env.test.example` (switch `true`, token fictício) e o teste de config existente
-  (`apps/api/test/unit/config*.spec.ts`) com os casos "switch on sem token → erro" e "default off sobe".
+  (`apps/api/test/unit/config*.spec.ts`) com os casos "switch on sem token → erro", "default off sobe" e "`GITHUB_API_BASE_URL` fora de `NODE_ENV=test`
+  → erro" (variável só para o GitHub falso do E2E, contracts/configuration.md).
 
 ---
 
@@ -348,7 +349,7 @@ nada chega ao aluno.
   arquivos grandes fora; árvore completa; `partial` e `skipped`; tarball acima de 25 MB → blobs + parcial), `033/US5-5`
   (repositório apagado ou SHA sumido → `UNAVAILABLE`, conta no limite, nenhuma sugestão), `033/US5-6` (erro do
   provedor, timeout do GitHub → FAILED com motivo, não conta, novo pedido aceito), `033/US5-7` (execução parada além do
-  prazo → `TIMED_OUT` pelo worker → FAILED pela reconciliação, uma vez), `033/US5-8` (agente DISABLED, sem rota, switch
+  prazo → `TIMED_OUT` pelo worker → FAILED pela reconciliação, uma vez, sem contar no limite; novo pedido aceito), `033/US5-8` (agente DISABLED, sem rota, switch
   off, `AI_EXECUTION_INTERVAL_SECONDS=0` → availability com motivo e correção manual intacta), atividade cancelada com
   análise em andamento → FAILED `ACTIVITY_CANCELLED` sem sugestão; encerrada ou com resultado liberado durante a
   análise → DONE sem tocar em nenhuma correção (edge cases), `033/SC-004` (a sugestão
@@ -411,7 +412,7 @@ nada chega ao aluno.
   `apps/api/test/integration/033-sc008-unchanged.spec.ts` que aplica um ASSIGNMENT, um EXAM e um EXERCISE com os corpos
   de antes e compara as formas (sem campos novos além de `type` no enum).
 - [ ] T063 [P] E2E `apps/web/e2e/repo-homework.spec.ts` com um servidor GitHub falso local (porta configurada por
-  `GITHUB_API_BASE_URL` só em `NODE_ENV=test`, nunca aceito em produção — teste de config): professor cria e aplica,
+  `GITHUB_API_BASE_URL` só em `NODE_ENV=test`; a recusa fora de teste é coberta em T003): professor cria e aplica,
   aluno entrega, fim do período (relógio de teste), professor corrige e libera, aluno vê o resultado; `033/US3-4` no
   título.
 - [ ] T064 [P] Documentação: regra "Trabalho para casa (033)" em "Rules that are easy to get wrong" e item em "Project

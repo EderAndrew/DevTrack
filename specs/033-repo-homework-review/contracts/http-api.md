@@ -120,7 +120,8 @@ Latest request per delivered submission: `[{ attemptId, requestId, status, analy
 
 ### `GET …/attempts/:attemptId/repo-reviews`
 
-Newest first: `RepoReviewSchema[]` = `{ id, status, requestedAt, resolvedAt, reasonCode, deliveryRevision, facts:
+Newest first: `RepoReviewSchema[]` = `{ id, status, requestedAt, resolvedAt, reasonCode (`REPO_NOT_FOUND` | `COMMIT_NOT_FOUND` | `ACTIVITY_CANCELLED` | an
+`AI_*` error code of 006 | null), deliveryRevision, facts:
 { commitCount, commitCountCapped, firstCommitAt, lastCommitAt, commitsAfterEnd, singleCommit, deliveredIsHead, partial,
 readFileCount, skipped: [{ path, reason }] } | null, result: { overview, structure: [{ path, note }], criteria:
 [{ questionId, position, name, suggestedPoints: string | null, value, clamped, justification, evidence: [{ path,

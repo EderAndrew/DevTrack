@@ -242,8 +242,9 @@ que o limite e apagado depois da entrega; conferir pontos limitados, observaçã
    ele.
 6. **Given** uma falha do provedor de IA, do GitHub ou um tempo excedido, **When** a análise não termina, **Then** ela
    acaba como "Falhou" com o motivo, não conta para o limite de 3 e pode ser pedida de novo.
-7. **Given** uma análise parada (o processo caiu no meio), **When** passa o prazo de retomada, **Then** ela é retomada ou
-   encerrada como "Falhou" com motivo, nunca fica em andamento para sempre.
+7. **Given** uma análise parada (o processo caiu no meio), **When** passa o prazo máximo da análise, **Then** ela é
+   encerrada como "Falhou" com motivo (sem contar no limite de 3) e pode ser pedida de novo; nunca fica em andamento
+   para sempre.
 8. **Given** o agente desligado, a credencial do GitHub ausente ou o interruptor geral desligado, **When** o professor
    abre as entregas, **Then** a ação de análise aparece indisponível com o motivo, e toda a correção manual continua
    funcionando.
@@ -361,8 +362,8 @@ agente; ver a análise e o custo na Operação de IA.
   entrega pode estar pendente ou em andamento; um novo pedido durante ela devolve a existente.
 - **FR-017**: A análise MUST ser assíncrona, com estados explícitos: guardado "pedida" → concluída / repositório
   indisponível / falhou; "na fila" e "em andamento" são derivados, a cada leitura, do estado da execução de IA. Ela é
-  executada por um processo de fundo com prazo de retomada; uma análise parada é retomada ou
-  encerrada como "falhou" com motivo, nunca fica em andamento indefinidamente. A tela do professor atualiza por consulta
+  executada por um processo de fundo com prazo máximo; uma análise parada é encerrada como "falhou" com motivo e pode
+  ser pedida de novo (não há retomada do ponto em que parou), nunca fica em andamento indefinidamente. A tela do professor atualiza por consulta
   periódica de 5 s enquanto houver análise em andamento.
 - **FR-018**: A análise MUST obter o código do commit congelado no GitHub no momento em que roda e MUST NOT guardar o
   código; se o repositório ou o commit não puder ser obtido, termina como "repositório indisponível".
@@ -483,8 +484,8 @@ agente; ver a análise e o custo na Operação de IA.
   manual.
 - **SC-006**: Uma análise de um repositório dentro dos limites termina em até 3 minutos depois de sair da fila em 95%
   dos casos; "Analisar todas" de uma turma de 40 entregas termina em até 30 minutos; nenhuma análise fica em andamento
-  por mais que o prazo de retomada. Os tempos são medidos no beta pela duração das execuções na Operação de IA; os
-  prazos e a retomada são verificados por testes.
+  por mais que o prazo máximo. Os tempos são medidos no beta pela duração das execuções na Operação de IA; os prazos e
+  o encerramento das análises paradas são verificados por testes.
 - **SC-007**: Nos repositórios de referência, a nota sugerida fica a até 10% da nota máxima da nota de referência em
   pelo menos 80% dos casos (limiar final do release gate definido no plano).
 - **SC-008**: Trabalhos, provas e exercícios de hoje se comportam exatamente como antes desta feature.
@@ -495,7 +496,7 @@ agente; ver a análise e o custo na Operação de IA.
   do repositório público.
 - O professor lê o código no próprio GitHub pelo link do commit; o DevTrack não mostra o código do aluno.
 - A contagem de commits dos sinais do histórico é exibida até 1 000; acima disso, "1 000+".
-- Os limites de tamanho (por arquivo e total), o prazo de retomada e o tempo máximo de uma análise são definidos no
+- Os limites de tamanho (por arquivo e total), o prazo máximo de uma análise são definidos no
   plano, considerando a janela de contexto do nível STANDARD.
 - As análises e seus resultados ficam guardados enquanto a entrega existir, com a retenção dos dados de atividades de
   hoje; o código nunca é guardado.
