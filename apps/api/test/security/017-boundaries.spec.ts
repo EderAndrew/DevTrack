@@ -31,6 +31,25 @@ function propertyNames(schema: unknown, found = new Set<string>()): Set<string> 
   return found;
 }
 
+/**
+ * Whether a JSON Schema carries the 017 delivery situation at any depth: `deliveryIssue`, or a `delivery`
+ * that is not the 033 repository delivery (that one is a commit delivered by a student and always has a
+ * `revision`; the e-mail's situation never does).
+ */
+function carriesMailDelivery(schema: unknown): boolean {
+  if (Array.isArray(schema)) return schema.some(carriesMailDelivery);
+  if (!schema || typeof schema !== "object") return false;
+  for (const [key, value] of Object.entries(schema)) {
+    if (key === "properties" && value && typeof value === "object") {
+      const properties = value as Record<string, unknown>;
+      if ("deliveryIssue" in properties) return true;
+      if ("delivery" in properties && !propertyNames(properties.delivery).has("revision")) return true;
+    }
+    if (carriesMailDelivery(value)) return true;
+  }
+  return false;
+}
+
 /** Source files of a directory, without tests and generated code. */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -71,8 +90,7 @@ describe("017 fronteiras do envio de e-mail", () => {
       for (const [key, entry] of Object.entries(endpoints)) {
         // `null` (no body) and `"binary"` (files) are not schemas.
         if (!(entry.response instanceof z.ZodType)) continue;
-        const names = propertyNames(z.toJSONSchema(entry.response as z.ZodType, { io: "output", unrepresentable: "any" }));
-        if (names.has("delivery") || names.has("deliveryIssue")) carriers.push(`${key} ${entry.path}`);
+        if (carriesMailDelivery(z.toJSONSchema(entry.response as z.ZodType, { io: "output", unrepresentable: "any" }))) carriers.push(`${key} ${entry.path}`);
       }
       expect(carriers.length).toBeGreaterThan(0);
       expect(carriers.filter((carrier) => !INVITATION_VIEWS.test(carrier.split(" ")[1]!))).toEqual([]);

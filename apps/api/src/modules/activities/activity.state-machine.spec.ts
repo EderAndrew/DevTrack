@@ -35,18 +35,18 @@ describe("012/FR-004 ciclo de vida da atividade da turma", () => {
     expect(() => ActivityStateMachine.assertEditable("CLOSED")).toThrow(expect.objectContaining({ code: "INVALID_STATE_TRANSITION" }));
   });
 
-  it("012/FR-003 o registro de tipos tem Exercício e Trabalho, e a Prova desde a 018", () => {
+  it("012/FR-003 o registro de tipos tem Exercício e Trabalho, a Prova desde a 018 e o Trabalho para casa desde a 033", () => {
     expect(Object.keys(ACTIVITY_TYPES).sort()).toEqual([...ActivityTypeSchema.options].sort());
-    expect(Object.keys(ACTIVITY_TYPES)).toHaveLength(3);
+    expect(Object.keys(ACTIVITY_TYPES)).toHaveLength(4);
   });
 
   // 032: the exam has a period's end (`deadline`, AP1) but no late policy (AP11).
   it("018/FR-010 032/FR-001 a Prova tem nota, uma tentativa, término sem política de atraso, sem opções do professor, só para os presentes", () => {
-    expect(ACTIVITY_TYPES.EXAM).toEqual({ scoring: "GRADE", hasDeadline: true, hasLatePolicy: false, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: false, releaseMode: "PRESENT_ONLY" });
+    expect(ACTIVITY_TYPES.EXAM).toEqual({ scoring: "GRADE", hasDeadline: true, hasLatePolicy: false, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: false, releaseMode: "PRESENT_ONLY", delivery: "ANSWERS" });
   });
 
   it("013/FR-001 015/FR-002 016/FR-007 Trabalho tem nota, prazo, uma tentativa e as opções da 015; Exercício tem pontos, sem prazo, com tentativas de prática e sem opções", () => {
-    expect(ACTIVITY_TYPES.ASSIGNMENT).toEqual({ scoring: "GRADE", hasDeadline: true, hasLatePolicy: true, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: true, releaseMode: "PRESENT_ONLY" });
-    expect(ACTIVITY_TYPES.EXERCISE).toEqual({ scoring: "POINTS", hasDeadline: false, hasLatePolicy: false, attempts: "PRACTICE", sourceCount: { min: 1, max: 10 }, workOptions: false, releaseMode: "ALL_ENROLLED" });
+    expect(ACTIVITY_TYPES.ASSIGNMENT).toEqual({ scoring: "GRADE", hasDeadline: true, hasLatePolicy: true, attempts: "SINGLE", sourceCount: { min: 1, max: 1 }, workOptions: true, releaseMode: "PRESENT_ONLY", delivery: "ANSWERS" });
+    expect(ACTIVITY_TYPES.EXERCISE).toEqual({ scoring: "POINTS", hasDeadline: false, hasLatePolicy: false, attempts: "PRACTICE", sourceCount: { min: 1, max: 10 }, workOptions: false, releaseMode: "ALL_ENROLLED", delivery: "ANSWERS" });
   });
 });

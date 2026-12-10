@@ -132,6 +132,9 @@ const EXPECTED_MODELS = [
   "Cohort",
   // 031 (specs/031-calendar-day-kinds/data-model.md) — the days of a class that are not encontros.
   "ClassCalendarDay",
+  // 033 (specs/033-repo-homework-review/data-model.md) — the repository deliveries and the AI review requests.
+  "RepositoryDelivery",
+  "RepoReviewRequest",
 ];
 
 /**
@@ -142,7 +145,8 @@ const EXPECTED_MODELS = [
  * and 010 the question bank (`questao`, `questoes`, `exercicio`; `exercise` was never listed) and
  * 011 the work bank (`trabalho`, `trabalhos`, and `grade` for a work's total grade and its grading
  * strategies; `work` was never listed) and 012 class activities, submissions and student grades
- * (`nota`, `submiss`; research P24) and 018 exams (`prova`, `exam`). The later phases' terms (attempts
+ * (`nota`, `submiss`; research P24) and 018 exams (`prova`, `exam`) and 033 the take-home work delivered as a
+ * repository (`homework`). The later phases' terms (attempts
  * named `tentativa`, lessons, courses) stay forbidden.
  * "assignment" is left out on purpose: role assignment is identity vocabulary (`UserRole`).
  */
@@ -151,7 +155,6 @@ const ACADEMIC_PREFIXES = [
   "aula",
   "course",
   "lesson",
-  "homework",
   "curricul",
   // Attempts at an exam; delivery and processing `attempts` (003, 004) are not academic.
   "tentativa",
@@ -227,12 +230,13 @@ describe("004/E22 006/FR-003 007/FR-031 010/FR-001 fronteira do domínio (FR-080
   });
 
   it("o detector reconhece termos acadêmicos e ignora falsos positivos", () => {
-    for (const name of ["course_enrollments", "classe", "tentativas_prova", "AulaPratica", "homework_items"]) {
+    for (const name of ["course_enrollments", "classe", "tentativas_prova", "AulaPratica", "lesson_items"]) {
       expect(academicTerms(name), name).not.toEqual([]);
     }
     for (const name of [
       "classification",
       "example_code",
+      "homework_statement",
       "provisioning",
       "RateLimitCounter",
       "notificationSentAt",

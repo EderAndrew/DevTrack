@@ -103,6 +103,8 @@ export const PERMISSIONS = [
   "provas.avisos.enviar",
   // 031 — the student reads the calendar of their turmas' disciplinas (specs/031-calendar-day-kinds/contracts/permissions.md).
   "calendario.turma.visualizar",
+  // 033 — the teacher asks the AI for a suggested grade of a repository delivery (specs/033-repo-homework-review/contracts/permissions.md).
+  "ia.entregas.analisar",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

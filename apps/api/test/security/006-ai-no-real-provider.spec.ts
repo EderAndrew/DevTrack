@@ -86,8 +86,9 @@ describe("006/SC-011 006/FR-015 006/FR-016 nenhum provedor real", () => {
     expect(schema.match(/\bAI_\w*(API_KEY|SECRET|TOKEN)\w*/g) ?? []).toEqual([]);
     expect(schema.match(/\b(ANTHROPIC|OPENAI|GEMINI|GOOGLE_AI|MISTRAL|AZURE_OPENAI)_\w*/g) ?? []).toEqual([]);
     // Not AI credentials: the app's own HMAC key, the e-mail provider's notice signing secret (017) and the
-    // Expo project's push access token (024 contracts/configuration.md).
-    const NON_AI_SECRETS = ["APP_HMAC_SECRET", "MAIL_NOTICE_SECRET", "EXPO_ACCESS_TOKEN"];
+    // Expo project's push access token (024 contracts/configuration.md) and the GitHub read token of the
+    // repository deliveries (033 plan, Technical Context).
+    const NON_AI_SECRETS = ["APP_HMAC_SECRET", "MAIL_NOTICE_SECRET", "EXPO_ACCESS_TOKEN", "GITHUB_TOKEN"];
     expect([...new Set(schema.match(/\b\w+_(API_KEY|SECRET|TOKEN)\b/g))].filter((name) => !NON_AI_SECRETS.includes(name)).sort()).toEqual(["OPENROUTER_API_KEY"]);
     expect(Object.keys(t.config.ai).filter((key) => /key|secret|token|credential/i.test(key))).toEqual([]);
     expect(t.config.ai).not.toHaveProperty("anthropic");

@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import {
+  AnsweredQuestionTypeSchema,
   centsToGrade,
   type CreateWorkRequest,
   gradeToCents,
@@ -9,7 +10,6 @@ import {
   type WorkPage,
   type WorkQuestionType,
   type WorkStudentView,
-  WorkQuestionTypeSchema,
   type WorkTeacherView,
   type WorkVersionRequest,
 } from "@repo/contracts";
@@ -511,14 +511,18 @@ export class WorksService {
   }
 }
 
-/** Questions per type, every type present (the `types` metadata of `work.created`). */
+/**
+ * Questions per type (the `types` metadata of `work.created`): the three 011 types always, and the
+ * 033 CRITERION only when the work has criteria, so a 011 work's event keeps its 011 shape.
+ */
 function typeCounts(
   questions: readonly { type: WorkQuestionType }[],
-): Record<WorkQuestionType, number> {
-  return Object.fromEntries(
-    WorkQuestionTypeSchema.options.map((type) => [
-      type,
-      questions.filter((question) => question.type === type).length,
-    ]),
-  ) as Record<WorkQuestionType, number>;
+): Partial<Record<WorkQuestionType, number>> {
+  const count = (type: WorkQuestionType) =>
+    questions.filter((question) => question.type === type).length;
+  const counts: Partial<Record<WorkQuestionType, number>> = Object.fromEntries(
+    AnsweredQuestionTypeSchema.options.map((type) => [type, count(type)]),
+  );
+  const criteria = count("CRITERION");
+  return criteria > 0 ? { ...counts, CRITERION: criteria } : counts;
 }

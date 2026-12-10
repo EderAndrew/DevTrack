@@ -13,6 +13,8 @@ import { MATRIX, ROLE_PERMISSIONS, routeKey } from "./authorization-matrix";
  */
 const SEEDED_BEFORE_ROUTES = new Set<PermissionKey>([
   "notas.proprias.visualizar",
+  // 033: the repo-review routes arrive with US4 (specs/033-repo-homework-review/tasks.md).
+  "ia.entregas.analisar",
 ]);
 
 /** Keeps the authorization matrix honest as routes and seed evolve. */

@@ -156,6 +156,9 @@ export const FEEDBACK_ADMIN = ["feedbacks.visualizar", "feedbacks.alterar_situac
 /** 031: the student reads the calendar of the disciplinas of their turmas. */
 export const CALENDAR_STUDENT = ["calendario.turma.visualizar"] as const satisfies PermissionKey[];
 
+/** 033: the teacher asks the `repo-reviewer` for a suggested grade of a repository delivery. */
+export const REPO_REVIEW_TEACHER = ["ia.entregas.analisar"] as const satisfies PermissionKey[];
+
 /** "Papéis → permissões" of the contract. */
 export const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
   ADMIN: [
@@ -170,7 +173,7 @@ export const ROLE_PERMISSIONS: Record<RoleKey, readonly PermissionKey[]> = {
     ...TURMAS,
   ],
   MANAGER: [...SESSOES, ...PROFESSORES, ...TURMAS],
-  TEACHER: [...SESSOES, ...DISCIPLINAS_TURMA, ...CURRICULUM, ...AI_TEACHER, ...EXERCISE_BANK, ...WORK_BANK, ...CLASS_ACTIVITIES, ...EXERCISE_POINTS_TEACHER, ...ATTENDANCE_TEACHER, ...EXAMS_TEACHER],
+  TEACHER: [...SESSOES, ...DISCIPLINAS_TURMA, ...CURRICULUM, ...AI_TEACHER, ...EXERCISE_BANK, ...WORK_BANK, ...CLASS_ACTIVITIES, ...EXERCISE_POINTS_TEACHER, ...ATTENDANCE_TEACHER, ...EXAMS_TEACHER, ...REPO_REVIEW_TEACHER],
   STUDENT: [...SESSOES, "turmas.proprias.listar", ...STUDENT_PORTAL, ...EXERCISE_POINTS_STUDENT, ...WORK_HELP_STUDENT, ...CODE_RUNNER_STUDENT, ...FEEDBACK_STUDENT, ...CALENDAR_STUDENT],
 };
 

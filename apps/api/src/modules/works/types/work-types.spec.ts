@@ -1,4 +1,4 @@
-import { WorkQuestionTypeSchema, WorkStudentViewSchema, WorkTeacherViewSchema } from "@repo/contracts";
+import { AnsweredQuestionTypeSchema, WorkQuestionTypeSchema, WorkStudentViewSchema, WorkTeacherViewSchema } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import { checkWorkQuestion, workQuestionContentRows } from "../rules/work-rules";
 import { toWorkStudentView } from "../views/student-view";
@@ -143,7 +143,7 @@ describe("011 visões do professor e do aluno (research W14)", () => {
     const view = toWorkTeacherView(workRecord(ALL()));
     expect(WorkTeacherViewSchema.parse(view)).toEqual(view);
     // Positions 0, 1, 2 were built as open answer, multiple choice and code: the contract's order.
-    expect(view.questions.map((q) => q.type)).toEqual(WorkQuestionTypeSchema.options);
+    expect(view.questions.map((q) => q.type)).toEqual(AnsweredQuestionTypeSchema.options);
     expect(view.questions.every((q) => q.value === "0.17")).toBe(true);
     expect(view.totalGrade).toBe("0.50");
     expect(view.questions[1]!.alternatives!.map((a) => a.position)).toEqual([0, 1, 2]);
