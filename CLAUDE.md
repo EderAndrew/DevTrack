@@ -10,7 +10,7 @@ new feature through `/speckit-specify`.
 
 Each feature is summarized by its own `specs/NNN-*/spec.md` (list: `ls specs/`).
 
-Take-home works and grading by the Code Runner or AI are later features. The rules of 012–031 that are
+Take-home works and grading by the Code Runner or AI are later features. The rules of 012–032 that are
 easy to break are under "Rules that are easy to get wrong" below.
 
 AI agents (`curriculum-agent`, `exercise-generator`, `work-generator`, `work-helper`, `exam-generator`) are
@@ -60,7 +60,7 @@ hand-maintained.
 
 ## Active Technologies
 - TypeScript 7 on Node.js 24 LTS + web: Next.js 16, React 19, React Hook Form 7, shadcn/ui, Lucide; new: CodeMirror 6 (`@codemirror/{state,view,language,commands}`, `@lezer/highlight`, `@codemirror/lang-{java,python,javascript,cpp,php,rust,go,html}`), lazy-loaded (014-code-syntax-highlighting)
-- Recharts 3.10.1 in `apps/web`, only through `components/ui/chart.tsx` and the Indicadores charts of Operação de IA (006 amendment 2026-10-22)
+- Recharts 3.11.3 in `apps/web`, only through `components/ui/chart.tsx` and the Indicadores charts of Operação de IA (006 amendment 2026-10-22)
 
 ## Stack notes
 

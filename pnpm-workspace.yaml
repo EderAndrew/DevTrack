@@ -15,5 +15,9 @@ allowBuilds:
 # Security overrides of transitive dependencies (T110, DEPENDENCIES.md).
 overrides:
   body-parser@2: ^2.4.0
+  cross-spawn@7: ^7.1.2
+  effect@3: ^3.22.6
   fast-uri@3: ^3.1.9
+  terser@5: ^5.51.4
   vite@8: ^8.3.3
+  ws@7: 7.5.14
