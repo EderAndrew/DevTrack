@@ -10,6 +10,8 @@ import type { ActivitySnapshot } from "./snapshot";
 /** The bank items of a request, read with the session teacher's filter (research P1, P2). */
 export type SourceContent =
   | { type: "ASSIGNMENT"; workId: string; subjectId: string; work: WorkSource }
+  /** 033 (research RV2): a REPOSITORY work, its statement and its criteria (CRITERION questions). */
+  | { type: "HOMEWORK"; workId: string; subjectId: string; work: WorkSource; statement: string }
   | { type: "EXERCISE"; exerciseIds: string[]; exercises: ExerciseSource[] }
   | { type: "EXAM"; examId: string; subjectId: string; exam: ExamSource };
 
@@ -21,31 +23,39 @@ export type SourceContent =
  * exam `409 EXAM_NOT_APPROVED` (018/FR-004, FR-007).
  */
 export async function readSource(tx: Tx, teacherId: string, source: ActivitySource): Promise<SourceContent> {
-  if (source.type === "ASSIGNMENT") return readWork(tx, teacherId, source.workId);
+  if (source.type === "ASSIGNMENT" || source.type === "HOMEWORK") return readWork(tx, teacherId, source.workId, source.type);
   if (source.type === "EXERCISE") return readExercises(tx, teacherId, source.exerciseIds);
-  // 033: the HOMEWORK snapshot (statement and criteria) arrives with US1 (T019); until then it is not offered.
-  if (source.type === "HOMEWORK") throw new AppException("REPOSITORY_DELIVERY_UNAVAILABLE");
   return readExam(tx, teacherId, source.examId);
 }
 
 /** The snapshot of the content: the work's grade, or the exercises' fixed points (013 K2). */
 export function toSnapshot(content: SourceContent): ActivitySnapshot {
-  if (content.type === "ASSIGNMENT") return snapshotFromWork(content.work);
+  if (content.type === "ASSIGNMENT" || content.type === "HOMEWORK") return snapshotFromWork(content.work);
   if (content.type === "EXAM") return snapshotFromExam(content.exam);
   return snapshotFromExercises(content.exercises);
 }
 
-async function readWork(tx: Tx, teacherId: string, workId: string): Promise<SourceContent> {
-  const locked = await tx.$queryRaw<{ status: string }[]>`
-    SELECT status::text AS status FROM works WHERE id = ${workId}::uuid AND teacher_id = ${teacherId}::uuid FOR SHARE`;
+/**
+ * A work of the bank, as an ASSIGNMENT or, since 033, as a HOMEWORK: the body's type must match the work's delivery
+ * kind (research RV1) — a work with questions is never a homework (`422 WORK_NOT_HOMEWORK`) and a homework is never
+ * applied as a work with questions (`422 WORK_IS_HOMEWORK`).
+ */
+async function readWork(tx: Tx, teacherId: string, workId: string, as: "ASSIGNMENT" | "HOMEWORK"): Promise<SourceContent> {
+  const locked = await tx.$queryRaw<{ status: string; delivery_kind: string }[]>`
+    SELECT status::text AS status, delivery_kind::text AS delivery_kind FROM works
+    WHERE id = ${workId}::uuid AND teacher_id = ${teacherId}::uuid FOR SHARE`;
   if (locked.length === 0) throw notFound();
   if (locked[0]!.status !== "APPROVED") throw new AppException("SOURCE_NOT_APPROVED");
+  const homework = locked[0]!.delivery_kind === "REPOSITORY";
+  if (as === "HOMEWORK" && !homework) throw new AppException("WORK_NOT_HOMEWORK");
+  if (as === "ASSIGNMENT" && homework) throw new AppException("WORK_IS_HOMEWORK");
 
   const work = await tx.work.findUniqueOrThrow({
     where: { id: workId },
     select: {
       subjectId: true,
       totalGrade: true,
+      statement: true,
       questions: {
         orderBy: { position: "asc" },
         select: {
@@ -70,19 +80,17 @@ async function readWork(tx: Tx, teacherId: string, workId: string): Promise<Sour
       },
     },
   });
-  return {
-    type: "ASSIGNMENT",
-    workId,
-    subjectId: work.subjectId,
-    work: {
-      totalCents: decimalToCents(work.totalGrade),
-      questions: work.questions.map(({ value, topics, ...question }) => ({
-        ...question,
-        valueCents: decimalToCents(value),
-        topicItemIds: topics.map((topic) => topic.syllabusItemId),
-      })),
-    },
+  const source: WorkSource = {
+    totalCents: decimalToCents(work.totalGrade),
+    questions: work.questions.map(({ value, topics, ...question }) => ({
+      ...question,
+      valueCents: decimalToCents(value),
+      topicItemIds: topics.map((topic) => topic.syllabusItemId),
+    })),
   };
+  if (as === "ASSIGNMENT") return { type: "ASSIGNMENT", workId, subjectId: work.subjectId, work: source };
+  if (work.statement === null) throw new Error("a REPOSITORY work has a statement (CHECK)");
+  return { type: "HOMEWORK", workId, subjectId: work.subjectId, work: source, statement: work.statement };
 }
 
 async function readExercises(tx: Tx, teacherId: string, exerciseIds: string[]): Promise<SourceContent> {

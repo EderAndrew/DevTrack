@@ -30,6 +30,7 @@ import {
   type ActivityHeader,
   aiHelpAllowanceOf,
   attendanceOf,
+  loadDeliveredCounts,
   loadPendingDecisions,
   loadPresentCounts,
   toQuestionRow,
@@ -143,6 +144,7 @@ export class ActivitiesService {
     const { students, attempts, attendances } = await loadRosterData(this.prisma, classId, headers.map((header) => header.id));
     const present = await loadPresentCounts(this.prisma, headers.filter((header) => header.releaseMode === "PRESENT_ONLY").map((header) => header.id));
     const pending = await loadPendingDecisions(this.prisma, headers.filter((header) => header.type === "EXAM").map((header) => header.id));
+    const delivered = await loadDeliveredCounts(this.prisma, headers.filter((header) => header.type === "HOMEWORK").map((header) => header.id));
     const enrolled = activeCount(students);
     const now = this.clock.now();
     return {
@@ -153,6 +155,7 @@ export class ActivitiesService {
           now,
           attendanceOf(header, present, enrolled),
           pending.get(header.id) ?? 0,
+          delivered.get(header.id) ?? 0,
         ),
       ),
     };
@@ -176,6 +179,7 @@ export class ActivitiesService {
     const roster = buildRoster(rosterActivity(header), students, attempts, attendances, schoolClass.status === "ACTIVE", now);
     const present = header.releaseMode === "PRESENT_ONLY" ? await loadPresentCounts(db, [activityId]) : new Map<string, number>();
     const pending = header.type === "EXAM" ? await loadPendingDecisions(db, [activityId]) : new Map<string, number>();
+    const delivered = header.type === "HOMEWORK" ? await loadDeliveredCounts(db, [activityId]) : new Map<string, number>();
     return toTeacherActivity(
       header,
       questions.map(toQuestionRow),
@@ -183,6 +187,7 @@ export class ActivitiesService {
       now,
       attendanceOf(header, present, activeCount(students)),
       pending.get(activityId) ?? 0,
+      delivered.get(activityId) ?? 0,
     );
   }
 
@@ -222,6 +227,8 @@ export class ActivitiesService {
     await this.classes.findOwnedOrNotFound(teacherId, classId);
     const replay = await this.replay(teacherId, classId, body.idempotencyKey);
     if (replay) return replay;
+    // 033 research RV13: with the repository delivery off, a homework is not applied (nobody could deliver it).
+    if (body.source.type === "HOMEWORK" && !this.config.repoDelivery.enabled) throw new AppException("REPOSITORY_DELIVERY_UNAVAILABLE");
 
     const now = this.clock.now();
     const publishAt = body.publishAt ? new Date(body.publishAt) : now;
@@ -278,7 +285,8 @@ export class ActivitiesService {
             publishAt,
             deadline: schedule?.deadline ?? null,
             latePolicy: schedule?.latePolicy ?? null,
-            sourceWorkId: content.type === "ASSIGNMENT" ? content.workId : null,
+            sourceWorkId: content.type === "ASSIGNMENT" || content.type === "HOMEWORK" ? content.workId : null,
+            homeworkStatement: content.type === "HOMEWORK" ? content.statement : null,
             sourceExamId: content.type === "EXAM" ? content.examId : null,
             sourceSubjectId: content.type === "EXERCISE" ? null : content.subjectId,
             durationMinutes: examTime?.durationMinutes ?? null,
@@ -580,9 +588,10 @@ function rosterActivity(header: ActivityHeader) {
   };
 }
 
-/** The source of `activity.published`: the work, the number of exercises, or the exam (018). */
+/** The source of `activity.published`: the work, the number of exercises, or the exam (018); a homework's criteria (033). */
 function sourceMetadata(content: SourceContent): Record<string, string | number> {
   if (content.type === "ASSIGNMENT") return { sourceWorkId: content.workId };
+  if (content.type === "HOMEWORK") return { sourceWorkId: content.workId, criteriaCount: content.work.questions.length };
   if (content.type === "EXAM") return { sourceExamId: content.examId };
   return { sourceExerciseCount: content.exerciseIds.length };
 }

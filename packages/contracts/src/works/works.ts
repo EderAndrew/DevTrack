@@ -309,6 +309,10 @@ export const WorkTeacherViewSchema = z.strictObject({
   totalGrade: GradeOutputSchema,
   questionCount: z.int().min(1),
   origin: WorkOriginSchema,
+  /** 033: QUESTIONS, or REPOSITORY for a "Trabalho para casa"; fixed at creation. */
+  deliveryKind: WorkDeliveryKindSchema,
+  /** 033: the homework's statement, REPOSITORY only (absent for a QUESTIONS work). */
+  statement: z.string().optional(),
   status: WorkStatusSchema,
   /** The situation a restore returns to; set only while ARCHIVED. */
   archivedFromStatus: WorkStatusSchema.nullable(),
@@ -353,6 +357,8 @@ export const WorkStudentViewSchema = z.strictObject({
   title: z.string(),
   description: z.string().nullable(),
   totalGrade: GradeOutputSchema,
+  /** 033: a homework's statement (REPOSITORY only); its criteria never reach a student as questions (FR-006). */
+  statement: z.string().optional(),
   questions: z.array(WorkQuestionStudentViewSchema),
 });
 export type WorkStudentView = z.infer<typeof WorkStudentViewSchema>;
@@ -368,6 +374,8 @@ export const WorkSummarySchema = z.strictObject({
   /** CODE questions with ≥ 1 PUBLIC case in a language with execution (021 research Y10). */
   runnableCodeQuestionCount: z.int().min(0),
   origin: WorkOriginSchema,
+  /** 033: the bank's badge "Trabalho para casa" (REPOSITORY). */
+  deliveryKind: WorkDeliveryKindSchema,
   status: WorkStatusSchema,
   topics: z.array(z.strictObject({ syllabusItemId: UuidSchema, itemText: z.string() })),
   humanEdited: z.boolean(),
@@ -384,6 +392,8 @@ export const WorkListQuerySchema = z.strictObject({
   syllabusRevisionId: UuidSchema.optional(),
   syllabusItemId: UuidSchema.optional(),
   origin: WorkOriginSchema.optional(),
+  /** 033: "Com questões" or "Trabalho para casa". */
+  deliveryKind: WorkDeliveryKindSchema.optional(),
   status: WorkStatusSchema.optional(),
   difficulty: WorkDifficultySchema.optional(),
   /** Creation period, inclusive dates. */

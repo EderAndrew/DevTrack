@@ -10,6 +10,8 @@ import {
   apiError,
   CLASS_ID,
   EXERCISES,
+  HOMEWORK_WORK,
+  homeworkActivity,
   json,
   OUT_OF_SCOPE,
   routedFetch,
@@ -540,5 +542,102 @@ describe("032/US3 NewActivity — o Trabalho aplicado com um período, sem prazo
       deadline: new Date("2030-11-30T22:00").toISOString(),
     });
     for (const key of ["latePolicy", "durationMinutes", "startWindowMinutes"]) expect(sent).not.toHaveProperty(key);
+  });
+});
+
+describe("033/US1 NewActivity — aplicar um Trabalho para casa", () => {
+  beforeEach(() => router.push.mockReset());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const SUBJECT_ID = schoolClass().subject!.id;
+  /** The repository works answer only the HOMEWORK list (`deliveryKind=REPOSITORY`); the others get the work with questions. */
+  function setupHomework(create: Response = json(201, homeworkActivity())) {
+    const api = routedFetch({
+      [`GET /api/classes/${CLASS_ID}`]: json(200, schoolClass()),
+      [`GET /api/works?status=APPROVED&subjectId=${SUBJECT_ID}&deliveryKind=REPOSITORY*`]: json(200, { items: [HOMEWORK_WORK], nextCursor: null }),
+      "GET /api/works?*": json(200, { items: [WORK], nextCursor: null }),
+      [`POST /api/classes/${CLASS_ID}/activities/scope-check`]: json(200, NO_SCOPE),
+      [`POST /api/classes/${CLASS_ID}/activities`]: create,
+    });
+    vi.stubGlobal("fetch", api.fetch);
+    const view = renderWithProviders(<NewActivity classId={CLASS_ID} />);
+    return { ...view, api, user: userEvent.setup() };
+  }
+
+  async function chooseHomework(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("radio", { name: "Trabalho para casa" }));
+    await user.click(await screen.findByRole("radio", { name: /API de biblioteca/ }));
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByRole("form", { name: "Dados da atividade" });
+  }
+
+  it("033/US1-3 033/FR-002 lista só os trabalhos para casa aprovados; o formulário tem só título, instruções e período; sem violações de acessibilidade", async () => {
+    const { api, user, container } = setupHomework();
+    await user.click(await screen.findByRole("radio", { name: "Trabalho para casa" }));
+    const list = await screen.findByRole("group", { name: "Trabalho para casa (aprovados da disciplina da turma)" });
+    expect(within(list).getByRole("radio", { name: "API de biblioteca — 3 critérios, nota 10,00" })).toBeTruthy();
+    expect(within(list).queryByRole("radio", { name: /Trabalho de herança/ })).toBeNull();
+    expect(api.calls.some((call) => call.url.includes("deliveryKind=REPOSITORY"))).toBe(true);
+
+    await user.click(within(list).getByRole("radio", { name: /API de biblioteca/ }));
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(api.writes()[0]!.body).toEqual({ type: "HOMEWORK", workId: HOMEWORK_WORK.id });
+    await screen.findByRole("form", { name: "Dados da atividade" });
+
+    expect(screen.getByText("Trabalho para casa com 3 critérios.")).toBeTruthy();
+    expect(field(NEW_ACTIVITY_FIELD_IDS.title).value).toBe("API de biblioteca");
+    expect(field(NEW_ACTIVITY_FIELD_IDS.instructions)).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Período" })).toBeTruthy();
+    // No attendance, mode, AI help, group, code execution, duration or late policy (033/FR-003).
+    for (const id of ["controlled", "aiHelp", "codeExecution", "groupSize", "durationMinutes", "inactivityLimitSeconds"] as const) {
+      expect(document.getElementById(NEW_ACTIVITY_FIELD_IDS[id])).toBeNull();
+    }
+    expect(screen.queryByRole("group", { name: /Formato/ })).toBeNull();
+    expect(screen.queryByText(/Entrega atrasada/)).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it("033/US1-3 033/US1-4 envia só a fonte, o título, as instruções e o período", async () => {
+    const { api, user } = setupHomework();
+    await chooseHomework(user);
+    await user.type(field(NEW_ACTIVITY_FIELD_IDS.instructions), "Entregue o link do repositório.");
+    setEnd("2030-10-10T23:59");
+    await user.click(screen.getByRole("button", { name: "Aplicar trabalho para casa" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(`/turmas/${CLASS_ID}/atividades/${homeworkActivity().id}`));
+    const sent = api.writes()[1]!.body as Record<string, unknown>;
+    expect(sent).toMatchObject({
+      source: { type: "HOMEWORK", workId: HOMEWORK_WORK.id },
+      title: "API de biblioteca",
+      instructions: "Entregue o link do repositório.",
+      publishAt: null,
+      deadline: new Date("2030-10-10T23:59").toISOString(),
+    });
+    for (const key of ["executionMode", "aiHelpAllowance", "codeExecution", "groupSize", "latePolicy", "releaseMode", "totalGrade"]) {
+      expect(sent).not.toHaveProperty(key);
+    }
+  });
+
+  it("033/US1-4 sem o término, o erro fica no campo e nada é enviado", async () => {
+    const { api, user } = setupHomework();
+    await chooseHomework(user);
+    setValue(NEW_ACTIVITY_FIELD_IDS.endDate, "");
+    await user.click(screen.getByRole("button", { name: "Aplicar trabalho para casa" }));
+    await screen.findByRole("group", { name: "Não foi possível publicar a atividade" });
+    expect(api.writes()).toHaveLength(1);
+    expectFieldErrorLinked(field(NEW_ACTIVITY_FIELD_IDS.endDate));
+  });
+
+  it("033/US1-3 com a entrega por repositório desativada (409), o botão fica desabilitado com a mensagem", async () => {
+    const { api, user } = setupHomework(apiError(409, "REPOSITORY_DELIVERY_UNAVAILABLE", "x"));
+    await chooseHomework(user);
+    setEnd("2030-10-10T23:59");
+    await user.click(screen.getByRole("button", { name: "Aplicar trabalho para casa" }));
+    const button = await screen.findByRole("button", { name: "Aplicar trabalho para casa" });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(true));
+    const message = screen.getByText("A entrega por repositório está desativada no momento.");
+    expect(button.getAttribute("aria-describedby")).toBe(message.closest("[id]")!.id);
+    expect(router.push).not.toHaveBeenCalled();
+    await user.click(button);
+    expect(api.writes()).toHaveLength(2);
   });
 });

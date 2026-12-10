@@ -51,7 +51,24 @@ export interface ExamFacts extends CommonFacts {
   onHold?: boolean;
 }
 
-export type ActivityFacts = AssignmentFacts | ExerciseFacts | ExamFacts;
+/**
+ * A HOMEWORK (033 research RV1, RV3): one attempt, created already submitted by the first repository delivery, so no
+ * attempt is ever open in the platform; a period's end and no late policy (nothing is delivered after the end).
+ */
+export interface HomeworkFacts extends CommonFacts {
+  type: "HOMEWORK";
+  deadline: Date;
+  submission: { gradingComplete: boolean } | null;
+  released: boolean;
+}
+
+export type ActivityFacts = AssignmentFacts | ExerciseFacts | ExamFacts | HomeworkFacts;
+
+/** The period's end of a HOMEWORK row: NOT NULL for that type by the CHECK of `class_activities` (033). */
+export function homeworkDeadline(row: { deadline: Date | null }): Date {
+  if (row.deadline === null) throw new Error("a HOMEWORK has a period's end (CHECK)");
+  return row.deadline;
+}
 
 /**
  * The deadline and late policy of an ASSIGNMENT row: NOT NULL for that type by the CHECK of

@@ -138,35 +138,36 @@ receberem, sem chamada.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T016 [P] [US1] Integração `apps/api/test/integration/033-us1-homework-bank.spec.ts`: `033/US1-1` (cria REPOSITORY,
+- [X] T016 [P] [US1] Integração `apps/api/test/integration/033-us1-homework-bank.spec.ts`: `033/US1-1` (cria REPOSITORY,
   nota 100, selo no banco), `033/US1-2` (cada recusa com o campo), `033/US1-3` (aplica, snapshot de enunciado e critérios
   imune a edição posterior, todos os matriculados ativos veem, nenhum registro de chamada), `033/US1-4` (cada campo
   proibido → 400, nada criado; trabalho QUESTIONS em corpo HOMEWORK → `422 WORK_NOT_HOMEWORK`, REPOSITORY em corpo
   ASSIGNMENT → `422 WORK_IS_HOMEWORK`), `033/US1-5` (lista com período e "X de Y"; rotas de chamada da atividade → `409
-  ATTENDANCE_NOT_REQUIRED`, como um trabalho ALL_ENROLLED da 016; monitor de sala → `404`); aplicar com `REPO_DELIVERY_ENABLED=false` → `409
+  ATTENDANCE_NOT_REQUIRED`, como um trabalho ALL_ENROLLED da 016; monitor de sala → `409 NOT_AN_EXAM`, como qualquer
+  atividade que não é prova na 018); aplicar com `REPO_DELIVERY_ENABLED=false` → `409
   REPOSITORY_DELIVERY_UNAVAILABLE`.
-- [ ] T017 [P] [US1] Web: `apps/web/features/works/components/*.test.tsx` (escolha do tipo, editor de enunciado e
+- [X] T017 [P] [US1] Web: `apps/web/features/works/components/*.test.tsx` (escolha do tipo, editor de enunciado e
   rubrica: adicionar/remover/reordenar, soma, limites, erros por campo, tipo somente leitura na edição, axe) e
   `apps/web/features/activities/components/new-activity.test.tsx` (com trabalho para casa só título, instruções e
   período; botão desabilitado com a mensagem quando indisponível), títulos `033/US1-*`.
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Banco: `apps/api/src/modules/works/*` — criar/editar/aprovar/arquivar com `deliveryKind` e `statement`,
+- [X] T018 [US1] Banco: `apps/api/src/modules/works/*` — criar/editar/aprovar/arquivar com `deliveryKind` e `statement`,
   validação de CRITERION (sem gabarito, sem alternativas/casos), `409 WORK_DELIVERY_KIND_FIXED`, views com
   `deliveryKind`; `work.created`/`work.edited` com `deliveryKind`; 011 AI continua só QUESTIONS.
-- [ ] T019 [US1] Aplicação: `apps/api/src/modules/activities/activities.service.ts` e `snapshot/*` — variante HOMEWORK
+- [X] T019 [US1] Aplicação: `apps/api/src/modules/activities/activities.service.ts` e `snapshot/*` — variante HOMEWORK
   (copia `works.statement` para `homework_statement` e os critérios como questões CRITERION/RUBRIC), `ALL_ENROLLED`,
   período 032, checagem do switch, erros `WORK_NOT_HOMEWORK`/`WORK_IS_HOMEWORK`; `activity.published` com
   `criteriaCount`; `PATCH` só título, instruções, início agendado e fim.
-- [ ] T020 [US1] Visões do professor: `apps/api/src/modules/activities/views/teacher-view.ts`, `roster.ts`,
+- [X] T020 [US1] Visões do professor: `apps/api/src/modules/activities/views/teacher-view.ts`, `roster.ts`,
   `activity-query.ts` — `homework` no detalhe, `deliveredCount`, tipo HOMEWORK nas listas e filtros.
-- [ ] T021 [US1] Visão do aluno antes da entrega: `apps/api/src/modules/activities/views/student-view.ts` e
+- [X] T021 [US1] Visão do aluno antes da entrega: `apps/api/src/modules/activities/views/student-view.ts` e
   `student-activities/student-activity-loader.ts` — HOMEWORK com título, instruções, `homeworkStatement`, período e
   status; nenhuma questão CRITERION copiada (`033/US2-8` cobre o aluno em US2).
-- [ ] T022 [P] [US1] Web banco `apps/web/features/works/…` (contracts/web-ui.md § Bank): tipo, enunciado, editor de
+- [X] T022 [P] [US1] Web banco `apps/web/features/works/…` (contracts/web-ui.md § Bank): tipo, enunciado, editor de
   rubrica, selo e filtro "Trabalho para casa".
-- [ ] T023 [P] [US1] Web aplicação e detalhe `apps/web/features/activities/…` (`schemas/activity-form.ts`,
+- [X] T023 [P] [US1] Web aplicação e detalhe `apps/web/features/activities/…` (`schemas/activity-form.ts`,
   `new-activity.tsx`, `activity-detail.tsx`): formulário HOMEWORK, rótulo "Trabalho para casa", "Entregas: X de Y",
   indisponibilidade.
 

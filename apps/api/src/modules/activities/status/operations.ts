@@ -29,6 +29,8 @@ const refused = (code: OperationRefusal): OperationOutcome => ({ kind: "REFUSED"
  * COMPLETE's `number`.
  */
 export function decideOperation(operation: StudentOperation, facts: ActivityFacts, target?: number): OperationOutcome {
+  // 033 research RV3: a homework is delivered as a repository through its own route, never answered in the platform.
+  if (facts.type === "HOMEWORK") return refused("INVALID_STATE_TRANSITION");
   if (facts.type === "EXERCISE") return decideExercise(operation, facts, target);
   return facts.type === "EXAM" ? decideExam(operation, facts) : decideAssignment(operation, facts);
 }
@@ -98,6 +100,7 @@ const concluded = (latest: { number: number; status: string }, number: number): 
  * (`canAnswer` of the student's views). An EXERCISE stays answerable after a conclusion ("Refazer").
  */
 export function canAnswer(facts: ActivityFacts): boolean {
+  if (facts.type === "HOMEWORK") return false;
   if (facts.type === "EXERCISE") return facts.classActive && facts.activityStatus === "ACTIVE";
   return facts.submission === null && decideOperation("START", facts).kind !== "REFUSED";
 }

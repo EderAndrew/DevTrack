@@ -16,6 +16,11 @@ export type RosterPresence = "MARKED" | "NOT_MARKED" | "NOT_REQUIRED";
  */
 export function deriveRosterStatus(facts: ActivityFacts, presence: RosterPresence = "NOT_REQUIRED"): RosterStatus {
   if (facts.type === "EXAM") return examRosterStatus(facts, presence);
+  // 033: no attendance and no open attempt; not delivered by the end (or a close) is MISSED.
+  if (facts.type === "HOMEWORK") {
+    if (facts.submission) return "SUBMITTED";
+    return facts.activityStatus === "CLOSED" || isPastDeadline(facts) ? "MISSED" : "NOT_STARTED";
+  }
   if (facts.type === "EXERCISE") {
     if (hasConcluded(facts)) return "COMPLETED";
     return facts.latestAttempt?.status === "IN_PROGRESS" ? "IN_PROGRESS" : "NOT_STARTED";

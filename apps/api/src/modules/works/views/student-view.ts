@@ -19,11 +19,8 @@ function toStudentQuestion(question: WorkQuestionRecord): WorkQuestionStudentVie
  * "Ver como aluno"; 012 serves the same builder to students.
  */
 export function toWorkStudentView(record: WorkRecord): WorkStudentView {
-  return {
-    id: record.id,
-    title: record.title,
-    description: record.description,
-    totalGrade: centsToGrade(record.totalGradeCents),
-    questions: byPosition(record.questions).map(toStudentQuestion),
-  };
+  const base = { id: record.id, title: record.title, description: record.description, totalGrade: centsToGrade(record.totalGradeCents) };
+  // 033/FR-006: a homework shows its statement; its criteria (names, descriptions, points) never reach a student.
+  if (record.deliveryKind === "REPOSITORY") return { ...base, statement: record.statement ?? "", questions: [] };
+  return { ...base, questions: byPosition(record.questions).map(toStudentQuestion) };
 }

@@ -84,8 +84,8 @@ const PENDING_033 = new Set<string>([
   "repo_review.unavailable", // US4
   "repo_review.failed", // US4
 ]);
-/** 033 "Changed" rows whose metadata arrives with later user stories; same rule. */
-const PENDING_CHANGED_033 = new Set<string>(["work.created", "work.edited", "activity.published"]); // US1
+/** 033 "Changed" rows whose metadata arrives with later user stories; same rule (US1 brought all three). */
+const PENDING_CHANGED_033 = new Set<string>();
 
 /**
  * 027 rows that replace the earlier feature's row of the same type (the turma took the invitations and the

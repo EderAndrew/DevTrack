@@ -1,4 +1,4 @@
-import { centsToGrade, type GradeCents } from "@repo/contracts";
+import { centsToGrade, type GradeCents, gradeToCents } from "@repo/contracts";
 import type { Tx } from "../../platform/database/transaction";
 import { withValues } from "./grade/grade-values";
 import { workQuestionContentRows } from "./rules/work-rules";
@@ -33,7 +33,7 @@ export async function writeWorkContent(tx: Tx, content: WorkContent): Promise<vo
       data: topicItemIds.map((syllabusItemId, position) => ({ workId, syllabusItemId, syllabusRevisionId: revisionId, position })),
     });
   }
-  for (const [position, question] of withValues(content.totalCents, content.questions).entries()) {
+  for (const [position, question] of valued(content.totalCents, content.questions).entries()) {
     const rows = workQuestionContentRows(question);
     const data = {
       position,
@@ -55,6 +55,18 @@ export async function writeWorkContent(tx: Tx, content: WorkContent): Promise<vo
       });
     }
   }
+}
+
+/**
+ * Each question's value: a homework's criteria keep the points the teacher gave each one (033 research RV2; the
+ * contract checked they sum to the total), every other work splits its total by position (011 research W4).
+ */
+function valued(totalCents: GradeCents, questions: readonly AnyWorkQuestionInput[]): (AnyWorkQuestionInput & { valueCents: GradeCents })[] {
+  if (!questions.some((question) => question.type === "CRITERION")) return withValues(totalCents, questions);
+  return questions.map((question) => {
+    if (question.type !== "CRITERION") throw new Error("a homework has only criteria (contract)");
+    return { ...question, valueCents: gradeToCents(question.value) };
+  });
 }
 
 /**

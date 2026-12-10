@@ -72,6 +72,8 @@ export interface StudentActivityInput {
   groupSize: number | null;
   title: string;
   instructions: string | null;
+  /** 033: HOMEWORK only (CHECK), the statement copied at application; null for the other types. */
+  homeworkStatement: string | null;
   class: { id: string; name: string };
   subjectName: string | null;
   teacherName: string;
@@ -250,6 +252,8 @@ export function toStudentActivity(input: StudentActivityDetailInput, executionOf
   // 016/FR-013, FR-022: a paused attempt shows only the notice, whatever the loader read; 018/FR-019:
   // so does an exam attempt on hold.
   const paused = input.pause !== null || input.exam?.hold != null;
+  // 033/FR-006 (research RV2): a homework shows its statement; no criterion is ever a question for its student.
+  const homework = input.type === "HOMEWORK";
   return {
     ...summary,
     aiHelp: { allowance: input.aiHelpAllowance, used: input.aiHelpUsed },
@@ -257,7 +261,7 @@ export function toStudentActivity(input: StudentActivityDetailInput, executionOf
     group: input.group && toStudentGroup(input.group),
     instructions: input.instructions,
     serverNow: input.facts.now.toISOString(),
-    questions: paused
+    questions: paused || homework
       ? []
       : [...input.questions]
           .sort((a, b) => a.position - b.position)
@@ -286,8 +290,9 @@ export function toStudentActivity(input: StudentActivityDetailInput, executionOf
           blankCount: input.submission.blankCount,
         }
       : null,
+    // 033: a homework's result is `homeworkResult` (by criterion, after the release), never the per-question one.
     result:
-      visible && input.submission
+      visible && input.submission && !homework
         ? {
             grade: centsToGrade(input.submission.gradeCents),
             generalFeedback: input.submission.generalFeedback,
@@ -320,6 +325,9 @@ export function toStudentActivity(input: StudentActivityDetailInput, executionOf
         }))
       : [],
     exam: input.exam && toStudentExam(input.exam, input.facts.type !== "EXERCISE" && input.facts.released),
+    // 033: only a HOMEWORK has these, so the other types read exactly as before (the 023 pattern). The delivery and the
+    // result by criterion are the delivery's and the release's (US2, US3).
+    ...(homework ? { homeworkStatement: input.homeworkStatement ?? "", delivery: null, homeworkResult: null } : {}),
   };
 }
 

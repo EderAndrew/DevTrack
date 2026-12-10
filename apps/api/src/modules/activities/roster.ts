@@ -16,7 +16,7 @@ import {
 import type { Tx } from "../../platform/database/transaction";
 import { decimalToCents } from "./activity-query";
 import { ACTIVITY_TYPES } from "./activity-types";
-import { type ActivityFacts, assignmentSchedule } from "./status/facts";
+import { type ActivityFacts, assignmentSchedule, homeworkDeadline } from "./status/facts";
 import { examEndOf, type PauseFacts, pauseTime } from "./status/pause-time";
 import { deriveRosterStatus, type RosterPresence } from "./status/roster-status";
 
@@ -101,6 +101,17 @@ function rosterFacts(activity: RosterActivity, attempts: readonly RosterAttempt[
     };
   }
   const submission = latest?.submission ?? null;
+  if (activity.type === "HOMEWORK") {
+    return {
+      type: "HOMEWORK",
+      activityStatus: activity.status,
+      deadline: homeworkDeadline(activity),
+      classActive,
+      submission: submission && { gradingComplete: !submission.gradePartial },
+      released: activity.released,
+      now,
+    };
+  }
   if (activity.type === "EXAM") {
     if (activity.startDeadline === null) throw new Error("an EXAM has a start deadline (CHECK)");
     return {

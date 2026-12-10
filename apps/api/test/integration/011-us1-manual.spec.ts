@@ -233,6 +233,8 @@ describe("011/US1 criar um trabalho manualmente", () => {
       types: { OPEN_ANSWER: 1, MULTIPLE_CHOICE: 1, CODE: 1 },
       topicCount: 0,
       difficulty: "INTERMEDIATE",
+      // 033 contracts/audit-events.md: every work.created names its delivery kind.
+      deliveryKind: "QUESTIONS",
     });
   });
 

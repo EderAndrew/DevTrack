@@ -57,9 +57,11 @@ export interface WorkDetailProps {
 
 /** "Gerado por IA" and "Editado por você": words and an icon, never color alone. */
 function WorkBadges({ work }: { work: WorkTeacherView }) {
-  if (work.origin !== "AI_GENERATED" && !work.humanEdited) return null;
+  const homework = work.deliveryKind === "REPOSITORY";
+  if (work.origin !== "AI_GENERATED" && !work.humanEdited && !homework) return null;
   return (
     <div className="flex flex-wrap gap-2">
+      {homework ? <Badge variant="info">Trabalho para casa</Badge> : null}
       {work.origin === "AI_GENERATED" ? (
         <Badge variant="info">
           <Sparkles aria-hidden="true" />

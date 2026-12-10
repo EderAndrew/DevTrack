@@ -37,6 +37,13 @@ export function StudentPreviewContent({ work }: { work: WorkStudentView }) {
         ) : null}
         <p className="m-0">Nota total: {formatGrade(work.totalGrade)}</p>
       </header>
+      {/* 033: a homework shows its statement as text; its rubric never reaches a student. */}
+      {work.statement !== undefined ? (
+        <div>
+          <h3 className="mt-0 mb-1 text-h3">Enunciado</h3>
+          <p className="m-0 whitespace-pre-wrap">{work.statement}</p>
+        </div>
+      ) : null}
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {work.questions.map((question, index) => (
           <li key={question.id}>

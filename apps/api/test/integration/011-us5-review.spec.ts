@@ -248,6 +248,8 @@ describe("011/US5 revisar, editar e aprovar o trabalho", () => {
         questionsAdded: 0,
         questionsRemoved: 0,
         reordered: false,
+        // 033 contracts/audit-events.md: every work.edited names its delivery kind.
+        deliveryKind: "QUESTIONS",
       });
 
       const approved = await approve(res.body);
@@ -295,6 +297,7 @@ describe("011/US5 revisar, editar e aprovar o trabalho", () => {
         questionsAdded: 1,
         questionsRemoved: 1,
         reordered: true,
+        deliveryKind: "QUESTIONS",
       });
 
       await approve(res.body);

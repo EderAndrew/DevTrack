@@ -14,6 +14,8 @@ const HEADER_FIELDS = [
   "difficulty",
   "totalGrade",
   "topics",
+  // 033: a homework's statement.
+  "statement",
 ] as const;
 
 /** What an edit changes (contracts/audit-events.md, `work.edited`): names and counts only. */
@@ -51,9 +53,15 @@ function contentKey(content: {
   ]);
 }
 
+/**
+ * 033: a criterion's points are its own (a QUESTIONS work's values follow the total, already compared), so moving
+ * points between two criteria with the same total is still a change.
+ */
+const ownValue = (input: AnyWorkQuestionInput): number | null => (input.type === "CRITERION" ? gradeToCents(input.value) : null);
+
 function inputKey(input: AnyWorkQuestionInput): string {
   const rows = workQuestionContentRows(input);
-  return contentKey({ ...rows, topicItemIds: input.topicItemIds ?? [] });
+  return contentKey({ ...rows, topicItemIds: input.topicItemIds ?? [] }) + JSON.stringify(ownValue(input));
 }
 
 function recordKey(record: WorkQuestionRecord): string {
@@ -72,7 +80,7 @@ function recordKey(record: WorkQuestionRecord): string {
     alternatives: byPosition(record.alternatives),
     testCases: byPosition(record.testCases),
     topicItemIds: record.topicItemIds,
-  });
+  }) + JSON.stringify(record.type === "CRITERION" ? record.valueCents : null);
 }
 
 /**
@@ -103,6 +111,7 @@ export function workEditDiff(
     difficulty: (body.difficulty ?? null) !== current.difficulty,
     totalGrade: gradeToCents(body.totalGrade) !== current.totalGradeCents,
     topics: JSON.stringify(topics) !== JSON.stringify(currentTopics),
+    statement: (body.statement ?? null) !== current.statement,
   };
 
   const stored = byPosition(current.questions);

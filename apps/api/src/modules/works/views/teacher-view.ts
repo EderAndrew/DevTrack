@@ -30,6 +30,9 @@ export function toWorkTeacherView(record: WorkRecord): WorkTeacherView {
     totalGrade: centsToGrade(record.totalGradeCents),
     questionCount: record.questionCount,
     origin: record.origin,
+    deliveryKind: record.deliveryKind,
+    // 033: only a homework carries a statement, so a QUESTIONS work reads as before.
+    ...(record.statement === null ? {} : { statement: record.statement }),
     status: record.status,
     archivedFromStatus: record.archivedFromStatus,
     version: record.version,

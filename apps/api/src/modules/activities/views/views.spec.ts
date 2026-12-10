@@ -89,6 +89,7 @@ const input = (overrides: Partial<StudentActivityDetailInput> = {}): StudentActi
   aiHelpUsed: 1,
   title: "Sistema Bancário",
   instructions: "Leia com atenção.",
+  homeworkStatement: null,
   class: { id: id(200), name: "POO 2026" },
   subjectName: "Programação Orientada a Objetos",
   teacherName: "Ana Professora",

@@ -11,7 +11,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { attendanceSummary } from "@/features/attendance/schemas/attendance";
 import { messageForError } from "@/lib/messages/error-messages";
 import { useClassActivities } from "../hooks/use-activities";
-import { ACTIVITY_TYPE_LABELS, activitySituation, formatPeriod } from "../schemas/activity-form";
+import { ACTIVITY_TYPE_LABELS, activitySituation, formatPeriod, homeworkDeliveriesText } from "../schemas/activity-form";
 import { WorkOptionBadges } from "./work-options";
 
 const SITUATION_VARIANTS: Record<string, StatusVariant> = {
@@ -32,6 +32,15 @@ function Situation({ status, phase }: { status: ActivityStatus; phase: Publicati
  */
 function Deliveries({ activity }: { activity: TeacherActivitySummary }) {
   const { counts, exerciseCounts } = activity;
+  // 033: a homework counts its repository deliveries ("Entregas: X de Y").
+  if (activity.type === "HOMEWORK") {
+    return (
+      <div className="flex flex-col gap-1">
+        <span>{homeworkDeliveriesText(activity)}</span>
+        {activity.resultReleasedAt ? <span>Resultado liberado</span> : null}
+      </div>
+    );
+  }
   if (exerciseCounts) {
     return (
       <div className="flex flex-col gap-1">

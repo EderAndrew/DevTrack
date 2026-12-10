@@ -57,6 +57,7 @@ import {
   toUpdateActivityRequest,
 } from "../schemas/activity-form";
 import { ActivityQuestions } from "./activity-questions";
+import { HOMEWORK_TAB, HomeworkContent } from "./homework-content";
 import { ACTIVITY_TABS, type ActivityTab, ATTENDANCE_AND_EXAM, ATTENDANCE_AND_STUDENTS, isActivityTab } from "./activity-tabs";
 import { ActivitySituation } from "./class-activities";
 import { TextareaField } from "./form-fields";
@@ -216,7 +217,9 @@ export function ActivityDetail({
         <TabsList aria-label="Seções da atividade">
           {Object.entries(ACTIVITY_TABS).map(([value, label]) => (
             <TabsTrigger key={value} value={value}>
-              {value !== "alunos"
+              {value === "questoes" && activity.homework
+                ? HOMEWORK_TAB
+                : value !== "alunos"
                 ? label
                 : activity.type === "EXAM"
                   ? ATTENDANCE_AND_EXAM
@@ -230,6 +233,9 @@ export function ActivityDetail({
         <TabsContent value="informacoes" className="flex flex-col gap-6">
           <dl className="m-0 grid gap-2">
             <Item term="Tipo">{ACTIVITY_TYPE_LABELS[activity.type]}</Item>
+            {activity.type === "HOMEWORK" ? <Item term="Entregas">
+                {activity.deliveredCount ?? 0} de {activity.counts.enrolled}
+              </Item> : null}
             {/* 032: a work and an exam show their period; an exercise only its publication. */}
             {activity.deadline ? (
               <Item term="Período">{formatPeriod(activity.publishAt, activity.deadline)}</Item>
@@ -287,7 +293,7 @@ export function ActivityDetail({
         </TabsContent>
 
         <TabsContent value="questoes">
-          <ActivityQuestions questions={activity.questions} />
+          {activity.homework ? <HomeworkContent homework={activity.homework} totalGrade={activity.totalGrade} /> : <ActivityQuestions questions={activity.questions} />}
         </TabsContent>
       </Tabs>
     </section>
@@ -473,7 +479,7 @@ function ActivityEditForm({ activity, onSave }: { activity: TeacherActivity; onS
         <Field
           id={EDIT_FIELD_IDS.deadline}
           type="datetime-local"
-          label={activity.type === "ASSIGNMENT" ? CHANGE_WORK_END : endEdit === "EXTEND" ? EXTEND_END : "Término"}
+          label={activity.type === "ASSIGNMENT" || activity.type === "HOMEWORK" ? CHANGE_WORK_END : endEdit === "EXTEND" ? EXTEND_END : "Término"}
           hint={endEdit === "EXTEND" ? EXTEND_END_HINT : undefined}
           min={endEdit === "EXTEND" && activity.deadline ? isoToLocal(activity.deadline) : undefined}
           required

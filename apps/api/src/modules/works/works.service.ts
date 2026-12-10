@@ -17,6 +17,7 @@ import { PrismaService } from "../../platform/database/prisma.service";
 import type { Tx } from "../../platform/database/transaction";
 import { decodeCursor, encodeCursor } from "../../platform/database/keyset";
 import {
+  AppException,
   invalidStateTransition,
   notFound,
   validationError,
@@ -178,6 +179,9 @@ export class WorksService {
           totalGrade: centsToGrade(totalCents),
           questionCount: body.questions.length,
           origin: "MANUAL",
+          // 033: fixed from now on (trigger); a homework carries its statement (CHECK).
+          deliveryKind: body.deliveryKind,
+          statement: body.statement ?? null,
           status: body.status,
           humanReviewed: approved,
           ...(approved
@@ -204,6 +208,7 @@ export class WorksService {
         metadata: {
           subjectId: resolved.subject.id,
           status: body.status,
+          deliveryKind: body.deliveryKind,
           questionCount: body.questions.length,
           types: typeCounts(body.questions),
           topicCount: resolved.topics.length,
@@ -259,6 +264,9 @@ export class WorksService {
         body.version,
       );
       WorkStateMachine.assertEditable(current.status);
+      // 033: a work stays a homework, or a work with questions, for its whole life.
+      if (body.deliveryKind !== current.deliveryKind)
+        throw new AppException("WORK_DELIVERY_KIND_FIXED");
       if (
         current.origin === "AI_GENERATED" &&
         (body.topics === null || !body.difficulty)
@@ -298,6 +306,7 @@ export class WorksService {
           titleSearchKey: searchKey(body.title),
           description: body.description ?? null,
           difficulty: body.difficulty ?? null,
+          statement: body.statement ?? null,
           totalGrade: centsToGrade(totalCents),
           questionCount: body.questions.length,
           version: { increment: 1 },
@@ -319,7 +328,12 @@ export class WorksService {
         targetType: "WORK",
         targetId: workId,
         requestId,
-        metadata: { origin: current.origin, status: current.status, ...diff },
+        metadata: {
+          origin: current.origin,
+          status: current.status,
+          deliveryKind: current.deliveryKind,
+          ...diff,
+        },
       });
       return this.getForTeacher(auth.userId, workId, tx);
     });

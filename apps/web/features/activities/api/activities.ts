@@ -15,6 +15,7 @@ import type {
   TeacherAttemptGroup,
   TeacherHelpState,
   UpdateActivityRequest,
+  WorkDeliveryKind,
   WorkPage,
 } from "@repo/contracts";
 import { ApiError, apiClient } from "@/lib/api/client";
@@ -70,9 +71,9 @@ export const attemptsApi = {
  * routes (contracts/web-ui.md); this feature never imports the bank features (`activities-boundary`).
  */
 export const activitySourcesApi = {
-  /** The approved works of the class's subject, first page (≤ 50), latest first. */
-  works: (subjectId: string) =>
-    apiClient.get<WorkPage>(`/works?${new URLSearchParams({ status: "APPROVED", subjectId, pageSize: "50" })}`),
+  /** The approved works of the class's subject and kind (033: a Trabalho has questions, a Trabalho para casa a repository), first page (≤ 50), latest first. */
+  works: (subjectId: string, deliveryKind: WorkDeliveryKind) =>
+    apiClient.get<WorkPage>(`/works?${new URLSearchParams({ status: "APPROVED", subjectId, deliveryKind, pageSize: "50" })}`),
   /** 018: the approved exams of the class's subject, first page (≤ 50), latest first. */
   exams: (subjectId: string) => apiClient.get<ExamPage>(`/exams?${new URLSearchParams({ status: "APPROVED", subjectId, limit: "50" })}`),
   /** The approved exercises, searched in the statement, first page (≤ 50). */

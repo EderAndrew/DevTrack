@@ -85,6 +85,8 @@ function workRecord(questions: WorkQuestionRecord[]): WorkRecord {
     totalGradeCents: 50,
     questionCount: questions.length,
     origin: "MANUAL",
+    deliveryKind: "QUESTIONS",
+    statement: null,
     status: "APPROVED",
     archivedFromStatus: null,
     version: 2,

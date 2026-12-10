@@ -207,7 +207,8 @@ export function formatPeriod(startIso: string, endIso: string): string {
 export type EndEdit = "FREE" | "EXTEND" | "NONE";
 export function endEditOf(activity: Pick<TeacherActivity, "type" | "status" | "phase" | "deadline">, now = new Date()): EndEdit {
   if (activity.status !== "ACTIVE" || activity.deadline === null) return "NONE";
-  if (activity.type === "ASSIGNMENT" || activity.phase === "SCHEDULED") return "FREE";
+  // 033: a homework's end moves like a work's (FR-004).
+  if (activity.type === "ASSIGNMENT" || activity.type === "HOMEWORK" || activity.phase === "SCHEDULED") return "FREE";
   if (activity.type === "EXAM") return new Date(activity.deadline).getTime() >= now.getTime() ? "EXTEND" : "NONE";
   return "NONE";
 }
@@ -242,7 +243,18 @@ const checkGroupSize = (values: { groupFormat: GroupFormat; groupSize: string },
 };
 
 /** 032: the types applied for a period ("Período": início and término); an Exercício has a publication only. */
-export const hasPeriod = (type: ActivityType) => type === "ASSIGNMENT" || type === "EXAM";
+export const hasPeriod = (type: ActivityType) => type === "ASSIGNMENT" || type === "EXAM" || type === "HOMEWORK";
+
+/** 033 contracts/web-ui.md § Apply: the apply form's words when the repository delivery is off (`409`). */
+export const REPOSITORY_DELIVERY_OFF = "A entrega por repositório está desativada no momento.";
+
+/** 033 contracts/web-ui.md § Apply: "Entregas: X de Y" of a homework, from the API's `deliveredCount`. */
+export const homeworkDeliveriesText = (activity: Pick<TeacherActivitySummary, "deliveredCount" | "counts">) =>
+  `Entregas: ${activity.deliveredCount ?? 0} de ${activity.counts.enrolled}`;
+
+/** "3 questões", or a homework's "3 critérios" (033: its rubric). */
+export const itemCountText = (type: ActivityType, count: number) =>
+  type === "HOMEWORK" ? `${count} ${count === 1 ? "critério" : "critérios"}` : `${count} ${count === 1 ? "questão" : "questões"}`;
 
 /** A `date` and a `time` input (the browser's time zone) as a `datetime-local` value. */
 const joinLocal = (date: string, time: string) => `${date}T${time}`;

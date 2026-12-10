@@ -36,6 +36,8 @@ import {
   hasPeriod,
   hasWorkOptions,
   helpUnavailableText,
+  itemCountText,
+  REPOSITORY_DELIVERY_OFF,
   HELP_CHECK_PENDING,
   OUT_OF_TAUGHT_SCOPE,
   PERIOD_TEXTS,
@@ -145,7 +147,9 @@ function SourceStep({
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const works = useApprovedWorks(subjectId);
+  // 033: a Trabalho lists the works with questions, a Trabalho para casa the repository ones (research RV1).
+  const isWork = type === "ASSIGNMENT" || type === "HOMEWORK";
+  const works = useApprovedWorks(isWork ? subjectId : null, type === "HOMEWORK" ? "REPOSITORY" : "QUESTIONS");
   const exams = useApprovedExams(subjectId, type === "EXAM");
   const exercises = useApprovedExercises(query);
   const scopeCheck = useScopeCheck(classId);
@@ -163,7 +167,7 @@ function SourceStep({
     setError(null);
     const work: WorkSummary | undefined = works.data?.items.find((item) => item.id === workId);
     const exam: ExamSummary | undefined = exams.data?.items.find((item) => item.id === examId);
-    if (type === "ASSIGNMENT" && !work) return setError("Escolha um trabalho.");
+    if (isWork && !work) return setError("Escolha um trabalho.");
     if (type === "EXAM" && !exam) return setError("Escolha uma prova.");
     if (type === "EXERCISE" && selected.length === 0) return setError("Escolha de 1 a 10 exercícios.");
     const source: ActivitySource =
@@ -191,8 +195,7 @@ function SourceStep({
   return (
     <div className="flex flex-col gap-4">
       <RadioGroup legend="Tipo de atividade">
-        {/* 033: "Trabalho para casa" joins this choice with its form (US1, T023). */}
-          {ActivityTypeSchema.options.filter((option) => option !== "HOMEWORK").map((option) => (
+        {ActivityTypeSchema.options.map((option) => (
           <div key={option} className="flex items-center gap-2">
             <Radio
               id={`tipo-${option}`}
@@ -200,7 +203,10 @@ function SourceStep({
               value={option}
               checked={type === option}
               disabled={option !== "EXERCISE" && !subjectId}
-              onChange={() => setType(option)}
+              onChange={() => {
+                setType(option);
+                setWorkId("");
+              }}
             />
             <Label htmlFor={`tipo-${option}`}>{ACTIVITY_TYPE_LABELS[option]}</Label>
           </div>
@@ -231,15 +237,19 @@ function SourceStep({
             ))}
           </RadioGroup>
         )
-      ) : type === "ASSIGNMENT" ? (
+      ) : isWork ? (
         works.isPending ? (
           <p role="status">Carregando os trabalhos aprovados…</p>
         ) : works.isError ? (
           <p role="alert">{messageForError(works.error)}</p>
         ) : works.data.items.length === 0 ? (
-          <p>Nenhum trabalho aprovado da disciplina desta turma.</p>
+          <p>
+            {type === "HOMEWORK"
+              ? "Nenhum trabalho para casa aprovado da disciplina desta turma."
+              : "Nenhum trabalho aprovado da disciplina desta turma."}
+          </p>
         ) : (
-          <RadioGroup legend="Trabalho (aprovados da disciplina da turma)">
+          <RadioGroup legend={`${ACTIVITY_TYPE_LABELS[type]} (aprovados da disciplina da turma)`}>
             {works.data.items.map((work) => (
               <div key={work.id} className="flex items-center gap-2">
                 <Radio
@@ -250,8 +260,7 @@ function SourceStep({
                   onChange={() => setWorkId(work.id)}
                 />
                 <Label htmlFor={`trabalho-${work.id}`}>
-                  {work.title} — {work.questionCount} {work.questionCount === 1 ? "questão" : "questões"}, nota{" "}
-                  {formatGrade(work.totalGrade)}
+                  {work.title} — {itemCountText(type, work.questionCount)}, nota {formatGrade(work.totalGrade)}
                 </Label>
               </div>
             ))}
@@ -475,6 +484,9 @@ function ActivityDetailsStep({ classId, chosen, onBack }: { classId: string; cho
   const groupFormat = useWatch({ control, name: "groupFormat" });
   const startDate = useWatch({ control, name: "startDate" });
   const withPeriod = hasPeriod(chosen.source.type);
+  const isHomework = chosen.source.type === "HOMEWORK";
+  // 033 contracts/web-ui.md § Apply: once the API says the repository delivery is off, applying stays disabled.
+  const [deliveryOff, setDeliveryOff] = useState(false);
   // 032/FR-003: the término's date follows the início's until the teacher picks another one.
   useEffect(() => {
     if (!getFieldState("endDate").isDirty) setValue("endDate", startDate || todayLocalDate());
@@ -487,6 +499,10 @@ function ActivityDetailsStep({ classId, chosen, onBack }: { classId: string; cho
       router.push(`/turmas/${classId}/atividades/${created.id}`);
     } catch (caught) {
       const code = apiErrorCode(caught);
+      if (code === "REPOSITORY_DELIVERY_UNAVAILABLE") {
+        setDeliveryOff(true);
+        return;
+      }
       setErrors([{ fieldId: code ? FIELD_OF_CODE[code] : undefined, message: messageForError(caught) }]);
     }
   }, onInvalid);
@@ -499,8 +515,7 @@ function ActivityDetailsStep({ classId, chosen, onBack }: { classId: string; cho
     >
       <ErrorSummary errors={errors} title="Não foi possível publicar a atividade" />
       <p className="m-0 mb-4 text-text-secondary">
-        {ACTIVITY_TYPE_LABELS[chosen.source.type]} com {chosen.questionCount}{" "}
-        {chosen.questionCount === 1 ? "questão" : "questões"}.
+        {ACTIVITY_TYPE_LABELS[chosen.source.type]} com {itemCountText(chosen.source.type, chosen.questionCount)}.
       </p>
       {chosen.possiblePoints !== null ? (
         <p className="m-0 mb-4">
@@ -613,10 +628,21 @@ function ActivityDetailsStep({ classId, chosen, onBack }: { classId: string; cho
           {...register("acknowledgeOutOfScope")}
         />
       ) : null}
+      {deliveryOff ? (
+        <Alert id="atividade-entrega-desativada" variant="warning" className="mb-4">
+          <AlertDescription>{REPOSITORY_DELIVERY_OFF}</AlertDescription>
+        </Alert>
+      ) : null}
       <div className="flex flex-wrap gap-2">
-        <SubmitButton pending={formState.isSubmitting} pendingLabel={isExam ? "Aplicando…" : "Publicando…"}>
-          {isExam ? "Aplicar prova" : "Publicar atividade"}
-        </SubmitButton>
+        {deliveryOff ? (
+          <Button type="submit" disabled aria-describedby="atividade-entrega-desativada">
+            Aplicar trabalho para casa
+          </Button>
+        ) : (
+          <SubmitButton pending={formState.isSubmitting} pendingLabel={isExam || isHomework ? "Aplicando…" : "Publicando…"}>
+            {isExam ? "Aplicar prova" : isHomework ? "Aplicar trabalho para casa" : "Publicar atividade"}
+          </SubmitButton>
+        )}
         <Button type="button" variant="secondary" onClick={onBack}>
           Voltar
         </Button>

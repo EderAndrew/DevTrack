@@ -20,6 +20,7 @@ const summary = (
   overrides: Partial<WorkSummary> = {},
 ): WorkSummary => ({
   id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+  deliveryKind: "QUESTIONS",
   subject: { id: POO.id, name: POO.name },
   title: `Trabalho ${n}`,
   difficulty: null,

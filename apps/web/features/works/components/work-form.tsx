@@ -2,6 +2,7 @@
 
 import {
   type ManualWorkStatus,
+  WorkDeliveryKindSchema,
   WORK_QUESTIONS_MAX,
   WORK_QUESTIONS_MIN,
   WORK_TOPICS_MAX,
@@ -33,6 +34,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/field-message";
 import { fieldErrorId } from "@/components/ui/form-field";
 import { Label } from "@/components/ui/label";
+import { Radio, RadioGroup } from "@/components/ui/radio";
 import { messageForError } from "@/lib/messages/error-messages";
 import {
   useCreateWork,
@@ -46,7 +48,9 @@ import {
   questionValues,
   toCreateWorkRequest,
   toUpdateWorkRequest,
+  WORK_DELIVERY_KIND_LABELS,
   WORK_DIFFICULTY_LABELS,
+  type WorkCriterionFormValues,
   workEditFormSchema,
   type WorkFormValues,
   type WorkQuestionFormValues,
@@ -54,8 +58,14 @@ import {
   workFormValues,
 } from "../schemas/work-form";
 import { InputField, SelectField, TextareaField } from "./form-fields";
+import { HomeworkEditor } from "./homework-editor";
 import {
   ADD_QUESTION_ID,
+  CRITERIA_TOTAL_ID,
+  type CriterionField,
+  criterionFieldId,
+  DELIVERY_KIND_ID,
+  HOMEWORK_STATEMENT_ID,
   alternativeFieldId,
   alternativesErrorId,
   correctRadioId,
@@ -112,9 +122,12 @@ const QUESTION_ORDER: QuestionField[] = [
 /** Where the summary's link of a field goes: a checkbox group sends the focus to its first box. */
 type FocusTargets = Partial<Record<string, string>>;
 
+const CRITERION_ORDER: CriterionField[] = ["name", "rubric", "points"];
+
 function collectErrors(
   fieldErrors: FieldErrors<WorkFormValues>,
   focusTargets: FocusTargets,
+  repository = false,
 ): FormErrors {
   const result: FormErrors = { summary: [], fields: {} };
   const add = (fieldId: string, message: string, prefix = "") => {
@@ -125,8 +138,32 @@ function collectErrors(
     });
   };
   for (const field of HEADER_ORDER) {
+    // 033: a homework's total is the criteria's sum, never a field of its own.
+    if (repository && field === "totalGrade") continue;
     const message = messageOf(fieldErrors[field]);
     if (message) add(workFieldId(field), message);
+  }
+  if (repository) {
+    const statement = messageOf(fieldErrors.statement);
+    if (statement) add(HOMEWORK_STATEMENT_ID, statement);
+    const criteria = fieldErrors.criteria;
+    const rootMessage = messageOf(criteria);
+    if (rootMessage) result.summary.push({ message: rootMessage });
+    if (Array.isArray(criteria))
+      criteria.forEach(
+        (criterion: FieldErrors<WorkCriterionFormValues> | undefined, index) => {
+          for (const field of CRITERION_ORDER) {
+            const message = messageOf(criterion?.[field]);
+            if (message)
+              add(criterionFieldId(index, field), message, `Critério ${index + 1}: `);
+          }
+        },
+      );
+    const total = messageOf(
+      (fieldErrors as Record<string, unknown>).criteriaTotal,
+    );
+    if (total) add(CRITERIA_TOTAL_ID, total);
+    return result;
   }
   const questions = fieldErrors.questions;
   const rootMessage = messageOf(questions);
@@ -224,10 +261,12 @@ export function WorkForm({ edit }: { edit?: WorkEdit } = {}) {
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
   const [announcement, setAnnouncement] = useState("");
   const pendingFocus = useRef<string | null>(null);
-  const [totalGrade, questionValuesWatch, revisionId, topicItemIds] = useWatch({
-    control: form.control,
-    name: ["totalGrade", "questions", "revisionId", "topicItemIds"],
-  });
+  const [totalGrade, questionValuesWatch, revisionId, topicItemIds, deliveryKind] =
+    useWatch({
+      control: form.control,
+      name: ["totalGrade", "questions", "revisionId", "topicItemIds", "deliveryKind"],
+    });
+  const repository = deliveryKind === "REPOSITORY";
   const revision = useWorkRevision(revisionId || null);
   const values = questionValues(totalGrade, questions.fields.length);
 
@@ -274,7 +313,7 @@ export function WorkForm({ edit }: { edit?: WorkEdit } = {}) {
   });
 
   const onInvalid = (fieldErrors: FieldErrors<WorkFormValues>) =>
-    setErrors(collectErrors(fieldErrors, focusTargets));
+    setErrors(collectErrors(fieldErrors, focusTargets, repository));
 
   const save = (status: ManualWorkStatus) =>
     form.handleSubmit(async (formValues) => {
@@ -315,7 +354,7 @@ export function WorkForm({ edit }: { edit?: WorkEdit } = {}) {
     setAnnouncement(`Questão ${from + 1} movida para a posição ${to + 1}.`);
   };
 
-  const codeWithoutTests = questionValuesWatch.flatMap((question, index) =>
+  const codeWithoutTests = (repository ? [] : questionValuesWatch).flatMap((question, index) =>
     question.type === "CODE" && question.testCases.length === 0
       ? [index + 1]
       : [],
@@ -342,13 +381,23 @@ export function WorkForm({ edit }: { edit?: WorkEdit } = {}) {
       />
       {/* A disabled fieldset turns every control inside it off (ARCHIVED, read-only). */}
       <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
+        <DeliveryKindChoice form={form} locked={Boolean(edit)} />
         <WorkHeader
           form={form}
           errorFor={errorFor}
           subject={edit ? edit.work.subject : undefined}
+          repository={repository}
         />
         <WorkTopics form={form} errorFor={errorFor} />
 
+        {repository ? (
+          <HomeworkEditor
+            form={form}
+            errorFor={errorFor}
+            announce={setAnnouncement}
+          />
+        ) : (
+          <>
         <p className="mt-0 mb-4 text-text-secondary">
           De {WORK_QUESTIONS_MIN} a {WORK_QUESTIONS_MAX} questões. O valor de
           cada uma vem da nota total, dividida em partes iguais.
@@ -407,6 +456,8 @@ export function WorkForm({ edit }: { edit?: WorkEdit } = {}) {
             </AlertDescription>
           </Alert>
         ) : null}
+          </>
+        )}
       </fieldset>
       {edit ? (
         readOnly ? null : (
@@ -441,15 +492,49 @@ export function WorkForm({ edit }: { edit?: WorkEdit } = {}) {
   );
 }
 
+/**
+ * 033 contracts/web-ui.md § Bank: "Tipo de trabalho", chosen on creation ("Com questões" by default) and only shown
+ * once the work is saved (the kind never changes, `409 WORK_DELIVERY_KIND_FIXED`).
+ */
+function DeliveryKindChoice({ form, locked }: { form: Form; locked: boolean }) {
+  const kind = useWatch({ control: form.control, name: "deliveryKind" });
+  if (locked)
+    return (
+      <p id={DELIVERY_KIND_ID} className="mt-0 mb-4">
+        Tipo de trabalho: {WORK_DELIVERY_KIND_LABELS[kind]}
+      </p>
+    );
+  const labels = {
+    QUESTIONS: "Com questões",
+    REPOSITORY: "Trabalho para casa (repositório GitHub)",
+  } as const;
+  return (
+    <RadioGroup id={DELIVERY_KIND_ID} legend="Tipo de trabalho" className="mb-6">
+      {WorkDeliveryKindSchema.options.map((option) => {
+        const id = `${DELIVERY_KIND_ID}-${option.toLowerCase()}`;
+        return (
+          <div key={option} className="flex items-center gap-2">
+            <Radio id={id} value={option} {...form.register("deliveryKind")} />
+            <Label htmlFor={id}>{labels[option]}</Label>
+          </div>
+        );
+      })}
+    </RadioGroup>
+  );
+}
+
 function WorkHeader({
   form,
   errorFor,
   subject,
+  repository,
 }: {
   form: Form;
   errorFor: (fieldId: string) => string | undefined;
   /** A saved work's subject, which never changes (research W16). */
   subject?: { name: string };
+  /** 033: a homework's total is the criteria's sum, so it has no "Nota total" field. */
+  repository: boolean;
 }) {
   const { register } = form;
   const subjects = useWorkSubjects();
@@ -502,15 +587,17 @@ function WorkHeader({
         {...register("description")}
       />
       <div className="grid gap-x-4 md:grid-cols-2">
-        <InputField
-          id={id("totalGrade")}
-          label="Nota total"
-          required
-          inputMode="decimal"
-          hint="De 0,01 a 100,00, com até duas casas decimais. Ex.: 10 ou 7,5."
-          error={errorFor(id("totalGrade"))}
-          {...register("totalGrade")}
-        />
+        {repository ? null : (
+          <InputField
+            id={id("totalGrade")}
+            label="Nota total"
+            required
+            inputMode="decimal"
+            hint="De 0,01 a 100,00, com até duas casas decimais. Ex.: 10 ou 7,5."
+            error={errorFor(id("totalGrade"))}
+            {...register("totalGrade")}
+          />
+        )}
         <SelectField
           id={id("difficulty")}
           label="Dificuldade"

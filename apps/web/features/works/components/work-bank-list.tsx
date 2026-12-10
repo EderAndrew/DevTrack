@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  WorkDeliveryKindSchema,
   WorkDifficultySchema,
   WorkOriginSchema,
   type WorkStatus,
@@ -11,6 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { SubmitButton } from "@/components/shared";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
@@ -37,6 +39,7 @@ import {
 } from "../hooks/use-works";
 import {
   formatGrade,
+  WORK_DELIVERY_KIND_LABELS,
   WORK_DIFFICULTY_LABELS,
   WORK_ORIGIN_LABELS,
   WORK_STATUS_LABELS,
@@ -60,6 +63,8 @@ export function WorkStatusLabel({ status }: { status: WorkStatus }) {
 /** The filter form: every value a string, "" for "any". */
 interface FilterValues {
   query: string;
+  /** 033: "Com questões" or "Trabalho para casa". */
+  deliveryKind: string;
   subjectId: string;
   syllabusRevisionId: string;
   syllabusItemId: string;
@@ -72,6 +77,7 @@ interface FilterValues {
 
 const NO_FILTERS: FilterValues = {
   query: "",
+  deliveryKind: "",
   subjectId: "",
   syllabusRevisionId: "",
   syllabusItemId: "",
@@ -178,6 +184,15 @@ export function WorkBankList() {
           )}
         </FormField>
         <div className="grid gap-4 md:grid-cols-3">
+          {select(
+            "deliveryKind",
+            "Tipo",
+            "Todos",
+            WorkDeliveryKindSchema.options.map((value) => [
+              value,
+              WORK_DELIVERY_KIND_LABELS[value],
+            ]),
+          )}
           {select(
             "subjectId",
             "Disciplina",
@@ -346,6 +361,11 @@ export function WorkBankList() {
               <TableRow key={item.id}>
                 <TableCell>
                   <Link href={`/trabalhos/${item.id}`}>{item.title}</Link>
+                  {item.deliveryKind === "REPOSITORY" ? (
+                    <Badge variant="info" className="mt-1 block">
+                      {WORK_DELIVERY_KIND_LABELS.REPOSITORY}
+                    </Badge>
+                  ) : null}
                 </TableCell>
                 <TableCell>
                   {item.subject.name}
@@ -357,8 +377,14 @@ export function WorkBankList() {
                 </TableCell>
                 <TableCell>
                   {item.questionCount}{" "}
-                  {item.questionCount === 1 ? "questão" : "questões"} · nota{" "}
-                  {formatGrade(item.totalGrade)}
+                  {item.deliveryKind === "REPOSITORY"
+                    ? item.questionCount === 1
+                      ? "critério"
+                      : "critérios"
+                    : item.questionCount === 1
+                      ? "questão"
+                      : "questões"}{" "}
+                  · nota {formatGrade(item.totalGrade)}
                 </TableCell>
                 <TableCell>
                   {item.difficulty

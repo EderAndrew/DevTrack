@@ -102,6 +102,8 @@ export const ACTIVITY_HEADER_SELECT = {
   durationMinutes: true,
   inactivityLimitSeconds: true,
   outOfScopeTopicCount: true,
+  /** 033: HOMEWORK only (CHECK), the statement copied at application. */
+  homeworkStatement: true,
   resultReleasedAt: true,
   /** 016: where an open pause ends by derivation (research M7). */
   closedAt: true,
@@ -140,6 +142,22 @@ export async function loadPendingDecisions(db: Tx, activityIds: readonly string[
     WHERE activity_id = ANY(${[...activityIds]}::uuid[]) AND resolution IS NULL
     GROUP BY activity_id`;
   return new Map(rows.map((row) => [row.activity_id, row.pending]));
+}
+
+/**
+ * 033: the students of each HOMEWORK with a repository delivery ("Entregas: X de Y"), among the class's ACTIVE
+ * students, in one aggregate query. Read straight from the table: `activities` never imports `repo-deliveries`.
+ */
+export async function loadDeliveredCounts(db: Tx, activityIds: readonly string[]): Promise<Map<string, number>> {
+  if (activityIds.length === 0) return new Map();
+  const rows = await db.$queryRaw<{ activity_id: string; delivered: number }[]>`
+    SELECT rd.activity_id, count(DISTINCT rd.student_user_id)::int AS delivered
+    FROM repository_deliveries rd
+    JOIN class_activities ca ON ca.id = rd.activity_id
+    JOIN class_enrollments e ON e.class_id = ca.class_id AND e.student_user_id = rd.student_user_id AND e.status = 'ACTIVE'
+    WHERE rd.activity_id = ANY(${[...activityIds]}::uuid[])
+    GROUP BY rd.activity_id`;
+  return new Map(rows.map((row) => [row.activity_id, row.delivered]));
 }
 
 /** The counts of a `PRESENT_ONLY` work; null for `ALL_ENROLLED`, which takes no attendance. */

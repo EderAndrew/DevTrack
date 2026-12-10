@@ -14,6 +14,12 @@ export const URGENT_WITHIN_MS = 48 * 60 * 60 * 1000;
  * never by `isPastDeadline` or a late policy (an EXAM is never SUBMITTED_LATE).
  */
 export function deriveStudentStatus(facts: ActivityFacts): StudentActivityStatus {
+  // 033/FR-006: delivered, it is SUBMITTED ("Em análise") until the release; never in progress, never late.
+  if (facts.type === "HOMEWORK") {
+    if (facts.submission) return facts.released && facts.submission.gradingComplete ? "GRADED" : "SUBMITTED";
+    if (facts.activityStatus === "CLOSED" || isPastDeadline(facts)) return "OVERDUE";
+    return "PENDING";
+  }
   if (facts.type === "EXAM") {
     if (facts.submission) return facts.released && facts.submission.gradingComplete ? "GRADED" : "SUBMITTED";
     if (facts.attempt?.status === "IN_PROGRESS") return "IN_PROGRESS";
@@ -39,6 +45,7 @@ export function deriveStudentStatus(facts: ActivityFacts): StudentActivityStatus
 export function isUrgent(facts: ActivityFacts): boolean {
   if (facts.type === "EXERCISE") return false;
   if (facts.type === "EXAM") return deriveStudentStatus(facts) === "PENDING";
+  if (facts.type === "HOMEWORK") return deriveStudentStatus(facts) === "PENDING" && facts.deadline.getTime() - facts.now.getTime() <= URGENT_WITHIN_MS;
   if (facts.submission) return false;
   if (deriveStudentStatus(facts) === "OVERDUE") return canAnswer(facts);
   return facts.deadline.getTime() - facts.now.getTime() <= URGENT_WITHIN_MS;

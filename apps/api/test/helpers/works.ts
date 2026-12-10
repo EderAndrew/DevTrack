@@ -342,8 +342,9 @@ export function toQuestionEdit(question: WorkQuestionTeacherView): WorkQuestionE
 /** `PUT /works/:id` body that saves `view` unchanged (research W16); spread overrides on top. */
 export function toUpdateBody(view: WorkTeacherView): UpdateWorkRequest {
   return {
-    // 033: the view carries `deliveryKind` from T018 (US1); until then every work read back is a QUESTIONS one.
-    deliveryKind: "QUESTIONS",
+    // 033: the kind is fixed (a different one → 409 WORK_DELIVERY_KIND_FIXED); a homework sends its statement back.
+    deliveryKind: view.deliveryKind,
+    ...(view.statement === undefined ? {} : { statement: view.statement }),
     title: view.title,
     description: view.description,
     difficulty: view.difficulty,

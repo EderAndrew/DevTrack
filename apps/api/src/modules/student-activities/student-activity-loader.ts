@@ -4,7 +4,7 @@ import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../platform/database/prisma.service";
 import type { Tx } from "../../platform/database/transaction";
 import { ACTIVITY_QUESTION_SELECT, aiHelpAllowanceOf, decimalToCents, nullableCents, toQuestionRow } from "../activities/activity-query";
-import { type ActivityFacts, assignmentSchedule, examTiming } from "../activities/status/facts";
+import { type ActivityFacts, assignmentSchedule, examTiming, homeworkDeadline } from "../activities/status/facts";
 import { endsAt, type ExamTiming, startDeadline } from "../activities/status/exam-time";
 import { type AnswerRow, answerOfRow } from "../activities/status/answers";
 import { examEndOf, pauseTime } from "../activities/status/pause-time";
@@ -80,6 +80,8 @@ const ACTIVITY_SELECT = {
   groupSize: true,
   title: true,
   instructions: true,
+  /** 033: HOMEWORK only, the statement copied at application. */
+  homeworkStatement: true,
   status: true,
   publishAt: true,
   deadline: true,
@@ -610,6 +612,17 @@ function factsOf(activity: ActivityRow, attempts: readonly AttemptRow[], now: Da
     };
   }
   const submission = latest?.submission ?? null;
+  if (activity.type === "HOMEWORK") {
+    return {
+      type: "HOMEWORK",
+      activityStatus: activity.status,
+      deadline: homeworkDeadline(activity),
+      classActive,
+      submission: submission && { gradingComplete: !submission.gradePartial },
+      released: activity.resultReleasedAt !== null,
+      now,
+    };
+  }
   if (activity.type === "EXAM") {
     if (activity.deadline === null) throw new Error("an EXAM has a period's end (CHECK)");
     return {
@@ -647,6 +660,7 @@ function toInput(activity: ActivityRow, attempts: readonly AttemptRow[], now: Da
     groupSize: activity.groupSize,
     title: activity.title,
     instructions: activity.instructions,
+    homeworkStatement: activity.homeworkStatement,
     // The subject travels apart in `subjectName` (026), so the class is named by its turma (027).
     class: { id: activity.schoolClass.id, name: activity.schoolClass.cohort.name },
     subjectName: activity.schoolClass.subject?.name ?? null,

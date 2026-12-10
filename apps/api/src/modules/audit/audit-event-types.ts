@@ -173,8 +173,9 @@ export const AUDIT_EVENT_METADATA = {
   "exercise_batch.generated": ["executionId", "exercises"],
   // 011 — the work bank. Only ids, counts, enums and codes: never titles, descriptions,
   // statements, answers, rubrics, solutions, test cases, alternative texts or syllabus text.
-  "work.created": ["subjectId", "status", "questionCount", "types", "topicCount", "difficulty"],
-  "work.edited": ["origin", "status", "fields", "questionCountChanged", "questionsAdded", "questionsRemoved", "reordered"],
+  // 033: `deliveryKind` (QUESTIONS or REPOSITORY) on both.
+  "work.created": ["subjectId", "status", "questionCount", "types", "topicCount", "difficulty", "deliveryKind"],
+  "work.edited": ["origin", "status", "fields", "questionCountChanged", "questionsAdded", "questionsRemoved", "reordered", "deliveryKind"],
   "work.approved": ["origin", "humanEdited", "generationRequestId", "warnings"],
   "work.archived": ["from"],
   "work.restored": ["to"],
@@ -230,6 +231,8 @@ export const AUDIT_EVENT_METADATA = {
     "codeExecution",
     // 023: "Em grupo" with its maximum, only for a group work (contracts/audit-events.md).
     "groupSize",
+    // 033: a HOMEWORK's number of rubric criteria (only for that type).
+    "criteriaCount",
   ],
   "activity.updated": ["classId", "fields"],
   // 015: a work's mode or AI help changed before the first start (FR-005); 021: its code execution too.

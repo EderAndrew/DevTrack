@@ -122,6 +122,9 @@ describe("027/US6 027/FR-027 as turmas de hoje continuam funcionando (transiçã
 
     await db.query(migrationSql(ENUM_MIGRATION));
     await db.query(migrationSql(TRANSITION_MIGRATION));
+    // The app below is today's code, which reads the columns and tables of the later features (033's homework, for
+    // one): like a deploy, the migrations after 027 run before it starts. They keep every row of the transition.
+    for (const name of migrations.filter((migration) => migration > TRANSITION_MIGRATION)) await db.query(migrationSql(name));
 
     t = await createTestApp({ config: { databaseUrl: transitionUrl.toString() } });
   }, 180_000);

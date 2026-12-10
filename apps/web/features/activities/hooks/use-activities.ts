@@ -8,6 +8,7 @@ import type {
   TeacherActivity,
   TeacherAttempt,
   UpdateActivityRequest,
+  WorkDeliveryKind,
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { activitiesApi, activitySourcesApi, attemptsApi, isActivityVersionConflict, isSubmissionVersionConflict } from "../api/activities";
@@ -21,7 +22,7 @@ export const activitiesKeys = {
   detail: (classId: string, activityId: string) => [...activitiesKeys.class(classId), activityId] as const,
   attempt: (classId: string, activityId: string, attemptId: string) =>
     [...activitiesKeys.detail(classId, activityId), "attempts", attemptId] as const,
-  works: (subjectId: string) => ["activities", "sources", "works", subjectId] as const,
+  works: (subjectId: string, deliveryKind: WorkDeliveryKind) => ["activities", "sources", "works", subjectId, deliveryKind] as const,
   exams: (subjectId: string) => ["activities", "sources", "exams", subjectId] as const,
   helpAvailability: ["activities", "help-availability"] as const,
   integritySummary: (classId: string, activityId: string) => [...activitiesKeys.detail(classId, activityId), "integrity"] as const,
@@ -39,10 +40,10 @@ export const useActivity = (classId: string, activityId: string) =>
   useQuery({ queryKey: activitiesKeys.detail(classId, activityId), queryFn: () => activitiesApi.get(classId, activityId) });
 
 /** The approved works of the class's subject (none without a subject). */
-export const useApprovedWorks = (subjectId: string | null) =>
+export const useApprovedWorks = (subjectId: string | null, deliveryKind: WorkDeliveryKind = "QUESTIONS") =>
   useQuery({
-    queryKey: activitiesKeys.works(subjectId ?? ""),
-    queryFn: () => activitySourcesApi.works(subjectId!),
+    queryKey: activitiesKeys.works(subjectId ?? "", deliveryKind),
+    queryFn: () => activitySourcesApi.works(subjectId!, deliveryKind),
     enabled: subjectId !== null,
   });
 

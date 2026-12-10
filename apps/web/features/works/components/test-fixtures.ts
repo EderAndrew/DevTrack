@@ -80,6 +80,7 @@ export const workView = (
   overrides: Partial<WorkTeacherView> = {},
 ): WorkTeacherView => ({
   id: "00000000-0000-4000-e000-000000000001",
+  deliveryKind: "QUESTIONS",
   subject: { id: POO.id, name: POO.name },
   syllabusRevisionId: null,
   topics: [],

@@ -133,6 +133,8 @@ describe("011/US7 consultar e manter o Banco de Trabalhos", () => {
       const res = await list(`syllabusItemId=${poo.itemIds[0]}&origin=MANUAL`);
       const [item] = res.body.items as WorkSummary[];
       expect(item).toEqual({
+        // 033: every summary names its delivery kind (the bank's badge and filter).
+        deliveryKind: "QUESTIONS",
         id: heranca,
         subject: { id: poo.subject.id, name: poo.subject.name },
         title: "Herança e polimorfismo",

@@ -7,6 +7,7 @@ import {
   type RosterEntry,
   type TeacherActivity,
   type TeacherActivitySummary,
+  type TeacherHomework,
   type TeacherQuestion,
 } from "@repo/contracts";
 import { type ActivityHeader, aiHelpAllowanceOf, nullableCents } from "../activity-query";
@@ -75,6 +76,7 @@ export function toTeacherActivitySummary(
   now: Date,
   attendance: ActivityAttendanceCounts | null,
   pendingDecisions = 0,
+  deliveredCount = 0,
 ): TeacherActivitySummary {
   const totalCents = nullableCents(header.totalGrade);
   return {
@@ -100,6 +102,20 @@ export function toTeacherActivitySummary(
     counts: roster.counts,
     exerciseCounts: roster.exerciseCounts,
     exam: examOf(header, pendingDecisions),
+    // 033: only a HOMEWORK has it, so the other types read exactly as before (the 023 pattern).
+    ...(header.type === "HOMEWORK" ? { deliveredCount } : {}),
+  };
+}
+
+/** 033: a HOMEWORK's statement and its criteria (the CRITERION questions), as copied at application. */
+function homeworkOf(header: ActivityHeader, ordered: readonly ActivityQuestionRow[]): TeacherHomework {
+  if (header.homeworkStatement === null) throw new Error("a HOMEWORK has a statement (CHECK)");
+  return {
+    statement: header.homeworkStatement,
+    criteria: ordered.map((question) => {
+      if (question.valueCents === null) throw new Error("a criterion has a value (CHECK)");
+      return { id: question.id, position: question.position, name: question.statement, description: question.rubric, value: centsToGrade(question.valueCents) };
+    }),
   };
 }
 
@@ -114,10 +130,12 @@ export function toTeacherActivity(
   now: Date,
   attendance: ActivityAttendanceCounts | null,
   pendingDecisions = 0,
+  deliveredCount = 0,
 ): TeacherActivity {
   const ordered = [...questions].sort((a, b) => a.position - b.position);
   return {
-    ...toTeacherActivitySummary(header, roster, now, attendance, pendingDecisions),
+    ...toTeacherActivitySummary(header, roster, now, attendance, pendingDecisions, deliveredCount),
+    ...(header.type === "HOMEWORK" ? { homework: homeworkOf(header, ordered) } : {}),
     instructions: header.instructions,
     version: header.version,
     outOfScopeTopicCount: header.outOfScopeTopicCount,

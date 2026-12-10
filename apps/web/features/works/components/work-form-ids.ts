@@ -71,3 +71,21 @@ export const testCaseFieldId = (
 export const topicCheckboxId = (scope: string, itemId: string) =>
   `${scope}-${itemId}`;
 export const ADD_QUESTION_ID = "questao-adicionar";
+
+/** 033: the homework's fields (contracts/web-ui.md § Bank). */
+export const DELIVERY_KIND_ID = "trabalho-tipo";
+export const HOMEWORK_STATEMENT_ID = "trabalho-enunciado";
+export const CRITERIA_TOTAL_ID = "trabalho-nota-maxima";
+export const ADD_CRITERION_ID = "criterio-adicionar";
+export type CriterionField = "name" | "rubric" | "points";
+const CRITERION_SLUGS: Record<CriterionField, string> = {
+  name: "nome",
+  rubric: "descricao",
+  points: "pontos",
+};
+export const criterionFieldId = (criterion: number, field: CriterionField) =>
+  `criterio-${criterion + 1}-${CRITERION_SLUGS[field]}`;
+export const criterionActionId = (
+  criterion: number,
+  action: "subir" | "descer" | "remover",
+) => `criterio-${criterion + 1}-${action}`;

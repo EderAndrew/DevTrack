@@ -15,8 +15,10 @@ export interface NewActivity {
   deadline: Date | null;
   /** ASSIGNMENT only (CHECK by type, 013 K1): `REJECT` since 032. */
   latePolicy: LatePolicy | null;
-  /** ASSIGNMENT: the work; EXAM: the exam (CHECK by type); both carry their subject (CHECK: not EXERCISE). */
+  /** ASSIGNMENT and HOMEWORK: the work; EXAM: the exam (CHECK by type); all carry their subject (CHECK: not EXERCISE). */
   sourceWorkId: string | null;
+  /** 033: HOMEWORK only (CHECK), the work's statement copied at application; immutable (trigger). */
+  homeworkStatement: string | null;
   sourceExamId: string | null;
   sourceSubjectId: string | null;
   /** EXAM only (CHECK by type, 018 T3): 1–120 min and 30–60 s. */

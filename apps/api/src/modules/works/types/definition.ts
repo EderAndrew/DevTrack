@@ -1,6 +1,7 @@
 import type {
   GradeCents,
   TestCaseVisibility,
+  WorkDeliveryKind,
   WorkDifficulty,
   WorkGradingStrategy,
   WorkOrigin,
@@ -51,6 +52,10 @@ export interface WorkRecord {
   totalGradeCents: GradeCents;
   questionCount: number;
   origin: WorkOrigin;
+  /** 033: REPOSITORY = a homework (only CRITERION questions and a statement); fixed at creation (trigger). */
+  deliveryKind: WorkDeliveryKind;
+  /** 033: the homework's statement; null for a QUESTIONS work (CHECK). */
+  statement: string | null;
   status: WorkStatus;
   archivedFromStatus: WorkStatus | null;
   version: number;

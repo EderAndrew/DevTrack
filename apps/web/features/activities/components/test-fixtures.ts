@@ -34,6 +34,7 @@ export const schoolClass = (overrides: Partial<ClassView> = {}): ClassView => ({
 
 export const WORK: WorkSummary = {
   id: "55555555-5555-4555-8555-555555555555",
+  deliveryKind: "QUESTIONS",
   subject: SUBJECT,
   title: "Trabalho de herança",
   difficulty: null,
@@ -488,3 +489,38 @@ export function routedFetch(routes: Record<string, Response | ((body: unknown) =
   };
   return { fetch, calls, writes: () => calls.filter((call) => call.method !== "GET") };
 }
+
+/** 033: an APPROVED "Trabalho para casa" of the class's subject: a statement and three rubric criteria. */
+export const HOMEWORK_WORK: WorkSummary = {
+  ...WORK,
+  id: "55555555-5555-4555-8555-555555555556",
+  deliveryKind: "REPOSITORY",
+  title: "API de biblioteca",
+  totalGrade: "10.00",
+  questionCount: 3,
+};
+
+/**
+ * 033: a HOMEWORK applied to the class (contracts/http-api.md): no options, attendance or late policy, the period of
+ * 032, "Entregas: 1 de 30" and the statement and criteria copied at application.
+ */
+export const homeworkActivity = (overrides: Partial<TeacherActivity> = {}): TeacherActivity =>
+  activity({
+    type: "HOMEWORK",
+    title: "API de biblioteca",
+    latePolicy: null,
+    totalGrade: "10.00",
+    deliveredCount: 1,
+    source: { workId: HOMEWORK_WORK.id },
+    questions: [],
+    roster: [],
+    homework: {
+      statement: "Construa uma API REST com testes.",
+      criteria: [
+        { id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc1", position: 0, name: "Funcionalidades", description: "Todos os endpoints.", value: "5.00" },
+        { id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc2", position: 1, name: "Testes", description: null, value: "3.00" },
+        { id: "cccccccc-cccc-4ccc-8ccc-ccccccccccc3", position: 2, name: "Organização", description: null, value: "2.00" },
+      ],
+    },
+    ...overrides,
+  });

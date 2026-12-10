@@ -20,7 +20,7 @@ import type { Tx } from "../../platform/database/transaction";
 import { AppException, notFound, rateLimited, validationError } from "../../platform/http/errors";
 import { RateLimitService } from "../../platform/rate-limit/rate-limit.service";
 import { AuditService } from "../audit/audit.service";
-import { type ActivityFacts, assignmentSchedule, examTiming } from "../activities/status/facts";
+import { type ActivityFacts, assignmentSchedule, examTiming, homeworkDeadline } from "../activities/status/facts";
 import { answerFits, answerOfRow, columnsOf, isBlankAnswer, progressAuditDue, sameAnswer } from "../activities/status/answers";
 import { acceptsWrite, endsAt, startDeadline } from "../activities/status/exam-time";
 import { decideOperation, type OperationRefusal, type StudentOperation, wouldBeLate } from "../activities/status/operations";
@@ -729,6 +729,18 @@ function guardedAttempt(context: ContextRow, attempt: AttemptRow, activityId: st
 /** The facts the operation rules read; a submission's grading and the results don't matter to them. */
 function factsOf(context: ContextRow, attempt: AttemptRow | null, now: Date): ActivityFacts {
   const classActive = context.class_status === "ACTIVE";
+  // 033: every in-platform operation of a homework is refused (`decideOperation`), whatever the rest.
+  if (context.type === "HOMEWORK") {
+    return {
+      type: "HOMEWORK",
+      activityStatus: context.status,
+      deadline: homeworkDeadline(context),
+      classActive,
+      submission: attempt?.status === "SUBMITTED" ? { gradingComplete: false } : null,
+      released: context.released,
+      now,
+    };
+  }
   if (context.type === "EXERCISE") {
     return {
       type: "EXERCISE",
