@@ -149,9 +149,10 @@ test.describe("015 trabalho em modo controlado com ajuda da IA", () => {
     await tabTo(page, confirm.getByRole("button", { name: "Entregar", exact: true }));
     await page.keyboard.press("Enter");
     await expect(page.getByText(/^Atividade entregue em /)).toBeVisible();
-    // The delivery, opened from the history, shows the student's own exit and help (015/US5-1, US5-2).
-    await page.goto("/historico");
-    await page.getByRole("row").filter({ hasText: seed.workTitle }).getByRole("link", { name: seed.workTitle, exact: true }).click();
+    // The delivery, opened from "Minhas atividades" (since 029 a delivered ACTIVE work stays there, never in the
+    // Histórico), shows the student's own exit and help (015/US5-1, US5-2).
+    await page.goto("/minhas-atividades?situacao=concluidas");
+    await page.getByRole("article", { name: seed.workTitle }).getByRole("link").click();
     await expect(page.getByRole("heading", { name: "Saídas da tela registradas: 1" })).toBeVisible();
     await page.context().close();
 
