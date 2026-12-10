@@ -20,6 +20,8 @@ import { LogCapture } from "./log-capture";
 import { TEST_WORKER_PATH } from "./syllabus-worker";
 import { PushClient } from "../../src/platform/push/push-client";
 import { FakePushClient } from "../fixtures/push/fake-push-client";
+import { GitHubClient } from "../../src/modules/repo-deliveries/github/github.types";
+import { FakeGitHub } from "./fake-github";
 
 /**
  * Reference data seeded by migration: never truncated (010 adds the programming-language catalog; a
@@ -41,6 +43,8 @@ export interface TestAppOptions {
   clock?: Clock;
   /** 024: stands in for Expo; a fresh FakePushClient by default (never a real push). */
   push?: FakePushClient;
+  /** 033: stands in for GitHub; a fresh FakeGitHub by default (never the real GitHub). */
+  github?: FakeGitHub;
 }
 
 export interface TestApp {
@@ -54,6 +58,8 @@ export interface TestApp {
   mailer: InMemoryMailer;
   /** 024: what the alert worker sent, and the programmed answers of "Expo". */
   push: FakePushClient;
+  /** 033: the repositories "GitHub" serves, their failure modes and the calls made. */
+  github: FakeGitHub;
   /** Allowed Origin sent by `api()` on every request. */
   origin: string;
   /** Also takes an abstract class used as a provider token (e.g. `FileStorage`). */
@@ -76,6 +82,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     // 024: push on with a fake token and the alert timer off; the suites drive the worker with runOnce
     // and the FakePushClient, never Expo.
     push: { ...base.push, enabled: true, accessToken: "teste-024-TOKEN-EXPO-FALSO", alertIntervalMs: 0 },
+    // 033: repository delivery on with a fictitious token, whatever the env file says; the suites use FakeGitHub.
+    repoDelivery: { ...base.repoDelivery, enabled: true, githubToken: "teste-033-TOKEN-GITHUB-FALSO", apiBaseUrl: null },
     ...overrides,
     // 017: suites share the per-minute send budget through the database; only the FR-008 suites,
     // which set it, should ever see it run out.
@@ -97,6 +105,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const config = testConfig(options.config);
   const mailer = options.mailer ?? new InMemoryMailer();
   const push = options.push ?? new FakePushClient();
+  const github = options.github ?? new FakeGitHub();
 
   let builder = Test.createTestingModule({
     imports: [AppModule.forRoot(config, { logDestination: options.logs ?? new LogCapture() })],
@@ -108,7 +117,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     .overrideProvider(SYLLABUS_WORKER_PATH)
     .useValue(TEST_WORKER_PATH)
     .overrideProvider(PushClient)
-    .useValue(push);
+    .useValue(push)
+    // 033: a no-op until RepoDeliveriesModule (T014) provides GitHubClient.
+    .overrideProvider(GitHubClient)
+    .useValue(github);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
   for (const { provide, useValue } of options.overrides ?? []) {
     builder = builder.overrideProvider(provide).useValue(useValue);
@@ -135,6 +147,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     config,
     mailer: mailer as InMemoryMailer,
     push,
+    github,
     origin: config.allowedOrigins[0]!,
     get: <T>(token: Type<T> | Abstract<T> | string | symbol) => app.get<T>(token as Type<T>),
     flushMail: () => outbox.flush(),

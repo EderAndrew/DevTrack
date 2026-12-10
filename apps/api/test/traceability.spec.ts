@@ -475,6 +475,22 @@ const SPECS: FeatureSpec[] = [
       successCriteria: [],
     },
   },
+  {
+    feature: "033",
+    path: "specs/033-repo-homework-review/spec.md",
+    stories: 6,
+    scenarios: 39, // 5 + 8 + 6 + 9 + 8 + 3
+    // No "### Acceptance Criteria Traceability" table, as in 008–032.
+    rows: 0,
+    rowsWithoutIds: [],
+    successCriteria: sc(1, 8),
+    // Joined in the Setup phase (T001); each story leaves `pending` with the task that writes its last test, each SC
+    // with the test that cites it, so the lists are empty at the end of the feature.
+    pending: {
+      stories: [1, 2, 3, 4, 5, 6],
+      successCriteria: ["SC-001", "SC-002", "SC-003", "SC-004", "SC-005", "SC-006", "SC-007", "SC-008"],
+    },
+  },
 ];
 
 /** Coverage key of a spec's own id: bare for 001, `NNN/id` for later features. */

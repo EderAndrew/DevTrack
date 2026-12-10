@@ -31,18 +31,18 @@ a análise; US6 (P3) o release gate.
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-- [ ] T001 Incluir a 033 em `SPECS` de `apps/api/test/traceability.spec.ts` (`feature: "033"`, `path:
+- [X] T001 Incluir a 033 em `SPECS` de `apps/api/test/traceability.spec.ts` (`feature: "033"`, `path:
   "specs/033-repo-homework-review/spec.md"`, `stories: 6`, `scenarios: 39 // 5 + 8 + 6 + 9 + 8 + 3`, `rows: 0`,
   `rowsWithoutIds: []`, `successCriteria: sc(1, 8)`) com `pending: { stories: ["US1", "US2", "US3", "US4", "US5", "US6"],
   successCriteria: ["SC-001", …, "SC-008"] }`; acrescentar 033 à lista de features da seção do guard de rastreabilidade no
   `CLAUDE.md`.
-- [ ] T002 [P] Criar `apps/api/test/helpers/fake-github.ts`: implementação em memória da interface `GitHubClient`
+- [X] T002 [P] Criar `apps/api/test/helpers/fake-github.ts`: implementação em memória da interface `GitHubClient`
   (T014) com repositórios montados por teste (`addRepo({ owner, repo, private?, defaultBranch, commits: [{ sha, date,
   files: { path: content | Buffer } }] })`), geração de tarball real (gzip + tar ustar/pax escrito no helper, com o
   prefixo `<owner>-<repo>-<sha>/`), modos de falha (`notFound`, `private`, `empty`, `rateLimited`, `timeout`,
   `shaGone`, `tarballTooLarge`) e um contador de chamadas por operação; registrar o override em
   `apps/api/test/helpers/test-app.ts` (`createTestApp({ github })`).
-- [ ] T003 [P] Configuração em `apps/api/src/platform/config/config.schema.ts` (contracts/configuration.md):
+- [X] T003 [P] Configuração em `apps/api/src/platform/config/config.schema.ts` (contracts/configuration.md):
   `REPO_DELIVERY_ENABLED` (default `"false"`), `GITHUB_TOKEN` (obrigatório se o switch for `"true"`, issue no
   `superRefine` como `PUSH_ENABLED`), `GITHUB_API_TIMEOUT_MS` (10 000), `REPO_REVIEW_AGENT_PER_HOUR` (200) →
   `config.repoDelivery { enabled, githubToken, timeoutMs }` e `config.rateLimit.repoReviewAgentPerHour`; atualizar

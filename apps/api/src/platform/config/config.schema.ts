@@ -203,6 +203,14 @@ export const configSchema = z.object({
   EXAM_ALERT_INTERVAL_MS: nonNegativeInt(1000),
   EXAM_ALERT_MAX_AGE_SECONDS: positiveInt(60),
   RATE_LIMIT_MOBILE_WRITES_PER_MINUTE: positiveInt(30),
+  // 033 (contracts/configuration.md): the homework delivered as a GitHub repository. REPO_DELIVERY_ENABLED is the
+  // kill switch of the delivery, the HOMEWORK apply and the analyses; the token (read-only, public repositories) is
+  // required to turn it on and never logged. GITHUB_API_BASE_URL exists only for the E2E's local fake GitHub.
+  REPO_DELIVERY_ENABLED: z.enum(["true", "false"]).default("false"),
+  GITHUB_TOKEN: optional(z.string().trim().regex(/^\S{20,512}$/, "must be a GitHub token")),
+  GITHUB_API_TIMEOUT_MS: positiveInt(10_000),
+  GITHUB_API_BASE_URL: optional(z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin)),
+  REPO_REVIEW_AGENT_PER_HOUR: positiveInt(200),
 }).superRefine((e, ctx) => {
   if (e.MAIL_NOTICE_PROVIDER === "resend" && !e.MAIL_NOTICE_SECRET) {
     ctx.addIssue({ code: "custom", path: ["MAIL_NOTICE_SECRET"], message: "obrigatória com MAIL_NOTICE_PROVIDER=resend" });
@@ -213,6 +221,14 @@ export const configSchema = z.object({
   // 024: sending needs the project's access token (Expo's enhanced push security, research Y6).
   if (e.PUSH_ENABLED === "true" && !e.EXPO_ACCESS_TOKEN) {
     ctx.addIssue({ code: "custom", path: ["EXPO_ACCESS_TOKEN"], message: "obrigatória com PUSH_ENABLED=true" });
+  }
+  // 033: the delivery checks and the analyses read GitHub with the token (spec Q21: the anonymous limit breaks a class).
+  if (e.REPO_DELIVERY_ENABLED === "true" && !e.GITHUB_TOKEN) {
+    ctx.addIssue({ code: "custom", path: ["GITHUB_TOKEN"], message: "obrigatório quando REPO_DELIVERY_ENABLED=true" });
+  }
+  // 033: only the E2E points the GitHub client at its local fake; every other environment uses the fixed hosts.
+  if (e.GITHUB_API_BASE_URL && e.NODE_ENV !== "test") {
+    ctx.addIssue({ code: "custom", path: ["GITHUB_API_BASE_URL"], message: "aceita só com NODE_ENV=test" });
   }
   if (!e.MAIL_MESSAGE_ID_DOMAIN && !mailFromDomain(e.MAIL_FROM)) {
     ctx.addIssue({ code: "custom", path: ["MAIL_MESSAGE_ID_DOMAIN"], message: "MAIL_FROM sem domínio: informe o domínio" });
@@ -272,6 +288,18 @@ export interface AppConfig {
       | { provider: "ses"; topicArn: string };
   };
   trustProxyHops: number;
+  /**
+   * Homework delivered as a GitHub repository (033 contracts/configuration.md, research RV5). `enabled` is the kill
+   * switch of the delivery, the HOMEWORK apply and the analyses; `githubToken` (null only while off) is a read-only
+   * token for public repositories, never logged; `timeoutMs` bounds each GitHub call; `apiBaseUrl` is set only under
+   * `NODE_ENV=test` (the E2E's fake GitHub), null = the fixed GitHub hosts.
+   */
+  repoDelivery: {
+    enabled: boolean;
+    githubToken: string | null;
+    timeoutMs: number;
+    apiBaseUrl: string | null;
+  };
   /**
    * Exam alerts by push (024 contracts/configuration.md, research Y5, Y6). `enabled` is the kill switch
    * (off: alerts are still written and end SKIPPED); `accessToken` authenticates the API to Expo and is
@@ -360,6 +388,8 @@ export interface AppConfig {
     codeRunsPerMinute: number;
     /** The app's writes (024): device registration and exam mute, per user per minute. */
     mobileWritesPerMinute: number;
+    /** Hourly limit of the `repo-reviewer` agent, all teachers together, in place of `aiAgentPerHour` (033 RV6). */
+    repoReviewAgentPerHour: number;
   };
   /**
    * Controlled mode (015 research F7): an answer may grow `typingBurstChars` in one save plus
@@ -465,6 +495,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       notices: noticeConfig(e),
     },
     trustProxyHops: e.TRUST_PROXY_HOPS,
+    repoDelivery: {
+      enabled: e.REPO_DELIVERY_ENABLED === "true",
+      githubToken: e.GITHUB_TOKEN ?? null,
+      timeoutMs: e.GITHUB_API_TIMEOUT_MS,
+      apiBaseUrl: e.GITHUB_API_BASE_URL ?? null,
+    },
     push: {
       enabled: e.PUSH_ENABLED === "true",
       accessToken: e.EXPO_ACCESS_TOKEN ?? null,
@@ -519,6 +555,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       mailNoticesPerMinute: e.RATE_LIMIT_MAIL_NOTICES_PER_MINUTE,
       codeRunsPerMinute: e.RATE_LIMIT_CODE_RUNS_PER_MINUTE,
       mobileWritesPerMinute: e.RATE_LIMIT_MOBILE_WRITES_PER_MINUTE,
+      repoReviewAgentPerHour: e.REPO_REVIEW_AGENT_PER_HOUR,
     },
     controlledMode: {
       typingBurstChars: e.CONTROLLED_TYPING_BURST_CHARS,
