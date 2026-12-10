@@ -61,6 +61,7 @@ hand-maintained.
 ## Active Technologies
 - TypeScript 7 on Node.js 24 LTS + web: Next.js 16, React 19, React Hook Form 7, shadcn/ui, Lucide; new: CodeMirror 6 (`@codemirror/{state,view,language,commands}`, `@lezer/highlight`, `@codemirror/lang-{java,python,javascript,cpp,php,rust,go,html}`), lazy-loaded (014-code-syntax-highlighting)
 - Recharts 3.11.3 in `apps/web`, only through `components/ui/chart.tsx` and the Indicadores charts of Operação de IA (006 amendment 2026-10-22)
+- GitHub REST through native `fetch` + `node:zlib` (tarball) in `apps/api/src/modules/repo-deliveries/github`, no SDK (033-repo-homework-review)
 
 ## Stack notes
 
@@ -449,9 +450,9 @@ and the ADMIN's shapes, the student's with no history, origin path or `submissio
   `apps/web/CLAUDE.md`.
 
 ## Recent Changes
+- 033-repo-homework-review: "Trabalho para casa" (HOMEWORK) delivered as a public GitHub repository with the commit frozen at delivery, graded by rubric criterion after the period; the teacher may ask the `repo-reviewer` agent (DISABLED until the release gate) for a suggested grade and summary, never shown to the student
 - 032-activity-period: works and exams applied with a period (start now or scheduled, end date and time) instead of the exam's start window and the work's late policy; a present student starts any time in the period, an exam attempt ends at min(start + duration, end); a published exam's end only extends; attendance refused after the end
 - 031-calendar-day-kinds: nine kinds per calendar day (Aula, Prova, Trabalho, Revisão, Reposição are encontros; Feriado, Recesso, Evento especial, Falta do professor are not), a modal per day, the Falta's private reason + optional notice; the student's "Seu calendário de aulas" card on the Painel through `GET /me/classes/:classId/calendar`, never topics
-- 030-student-classes-redesign: the student's "Minhas turmas" redesigned — one card per disciplina da turma (teacher, year, period, enrollment date, "Acessar turma", ranking panel), search and year filter in the browser; `GET /me/classes` gains the turma's `enrolledAt`; no migration
 
 <!-- MANUAL ADDITIONS START -->
 <!-- MANUAL ADDITIONS END -->
