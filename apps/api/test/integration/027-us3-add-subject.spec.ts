@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { FixedClock } from "../helpers/clock";
 import {
   createClass,
   createCohort,
@@ -20,7 +21,8 @@ describe("027/US3 — professor encontra a turma e acrescenta a sua disciplina (
   let client: ReturnType<typeof api>;
 
   beforeAll(async () => {
-    t = await createTestApp();
+    // Inside the calendars below (2026-08-03 to 2026-12-11): `canChangeStatus` depends on "today" (FR-022).
+    t = await createTestApp({ clock: new FixedClock("2026-10-01T12:00:00.000Z") });
   });
   afterAll(() => t.close());
   beforeEach(async () => {
