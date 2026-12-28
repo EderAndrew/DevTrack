@@ -5,7 +5,7 @@ Registro exigido pela Constituição (I — *Software Supply Chain Failures*; se
 raiz e cobre as dependências diretas de `apps/api`, `apps/web` e `packages/contracts`. Refazer a
 cada dependência nova ou atualização de versão maior.
 
-Última verificação: **2026-11-16** (atualização geral, seção 14), Node 24.12, pnpm 11.28,
+Última verificação: **2026-12-28** (atualização geral, seção 16), Node 24.12, pnpm 11.28,
 lockfile do commit desta tarefa.
 
 ## 1. Vulnerabilidades — `pnpm audit --prod --audit-level high`
@@ -393,3 +393,39 @@ motivo (só ferramentas, correção só na versão maior 11). Em desenvolvimento
 ficam também `glob` 7/10/13 (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g, moderate, via
 `@expo/cli`), cuja correção é a versão maior 14, que o Expo não declara. `pnpm -r licenses list --prod`: nenhum
 pacote novo fora da allowlist; o lockfile só mudou de versão em pacotes já avaliados.
+
+## 16. Atualização geral — 2026-12-28
+
+As dependências diretas foram para a última versão estável, com as exceções abaixo. Versões menores e patches:
+`@nestjs/*` 12.7.6, `next`/`@next/eslint-plugin-next` 16.5.3, `typescript` 7.1.2, `eslint` 10.17.0, `@babel/core`
+8.1.9, `@playwright/test` 1.66.1, `@tanstack/react-query` 5.108.11, `react-hook-form` 7.94.0, `@hookform/resolvers`
+7.0.34, `radix-ui` 1.10.1, `lucide-react`/`lucide-react-native` 1.96.0, `react-day-picker` 10.0.3,
+`fast-xml-parser` 5.12.2, `argon2` 0.45.3, `turbo` 2.11.17, `prettier` 3.10.3 e os módulos do Expo SDK 58 (`expo`
+58.1.5, `expo-router` 58.1.2). Versão maior: `nodemailer` 10.6.5 → 11.4.1 (novo analisador de endereços), sem
+mudança no código.
+
+Ficaram de fora:
+
+| Pacote | Fica em | Última | Motivo |
+|--------|---------|--------|--------|
+| `prisma`, `@prisma/*` | 7.10.1 | CLI 8.0.1 | A CLI 8 já é estável, mas `@prisma/client` e `@prisma/adapter-pg` ainda têm 7.10.1 como última estável; subir juntos |
+| `@types/node` (menos o web) | 24.x | 26.x | Casa com o runtime Node 24 LTS (seção 12) |
+| `chokidar` | 5.0.0 | 6.0.1 | O `@swc/cli` 0.8.2 segue declarando o par `^5.0.0` (seção 13) |
+| `jsdom` (web) | 30.1.3 | 31.3.0 | 37 testes falham na regra axe `label-content-name-mismatch`, que não chega a avaliar esses botões com o 30. Ao menos parte é divergência real entre o texto visível e o nome acessível (o `QuestionNavigator` mostra "02" e o nome diz "Questão 2"; WCAG 2.5.3). Subir junto com a correção dos nomes |
+| `react-native`, `@react-native/jest-preset` | 0.88.2 | 0.89.1 | Versão do Expo SDK 58 |
+| `react`, `react-dom`, `react-native-svg` (mobile) | 19.3.0, 15.16.0 | 19.3.1, 15.16.2 | Idem (`expo install --check`) |
+| `pnpm` | 11.28.11 | 12.31.0 | Pendência da seção 13 (CI e VPS) |
+
+Overrides: `vite` subiu para `^8.3.7` (crítica nas versões `>=8.3.0 <8.3.7`, só desenvolvimento e testes) e entrou
+`mysql2` `^3.25.0` (alta em `<=3.24.6`, trazido pela CLI do `prisma`; o projeto usa só PostgreSQL). **Remover** o de
+`mysql2` quando o `prisma` exigir a versão corrigida.
+
+`pnpm audit --prod --audit-level high`: **2 altas**, GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr, no `domutils` 3.2.2
+(mais avisos moderados dele e do `css-what`), via `react-native-svg` → `css-select` no mobile. A correção é a versão
+maior 4, que o `css-select` instalado não declara. O app não importa as APIs de CSS do `react-native-svg`. **Pendente de
+decisão do mantenedor.** Em desenvolvimento, o `parse5` 7.3.0 (alta, GHSA-wp8c-jm64-5g84) vem dos tipos do jsdom no
+`jest-expo`. Seguem os moderados de `minimatch` e `glob` já descritos na seção 15.
+
+Validado com `pnpm install --frozen-lockfile`, `lint`, `check-types`, `build`, a suíte completa, o bundle Android
+(`expo export`), a subida da API e do web compilados e o E2E completo (Playwright 1.66.1). O teste `027/US3-2` falhava desde
+2026-12-12 por usar o relógio real com um calendário que termina em 2026-12-11; passou a usar o `FixedClock`.
